@@ -70,6 +70,39 @@ def kin(k):
     if r1 or r2: return .5
     return .5 if s == 2 else .25
 
+def segment_stats(auto, cuts, sim_loci=460):
+    """Bin 1 Mb windows into 5 Mb autosomal blocks (matching relationship_sim.c) and count contiguous runs.
+    Returns (n_blocks, raw_counts_dict, normalized_list) where normalized_list scales counts to sim_loci blocks."""
+    bins = defaultdict(list)
+    for ch, i, c in auto:
+        k = classify(c, *cuts)
+        if k is not None:
+            bins[ch, i // 5].append(k)
+    by_chrom = defaultdict(list)
+    for ch, b in sorted(bins):
+        vals = bins[ch, b]
+        r1 = sum(x[0] for x in vals) * 2 > len(vals)
+        r2 = sum(x[1] for x in vals) * 2 > len(vals)
+        s = Counter(sorted(x[2] for x in vals)).most_common(1)[0][0]
+        if r1 and r2 and s == 1: s = 0
+        elif r1 != r2 and s == 2: s = 1
+        by_chrom[ch].append((r1, r2, s))
+    n5 = sum(len(v) for v in by_chrom.values())
+    preds = (("share0", lambda x: x[2] == 0), ("share_pos", lambda x: x[2] > 0), ("share2", lambda x: x[2] == 2),
+             ("roh1", lambda x: x[0]), ("roh2", lambda x: x[1]))
+    raw = {}
+    for name, pred in preds:
+        runs = 0
+        for blocks in by_chrom.values():
+            prev = False
+            for x in blocks:
+                cur = pred(x)
+                if cur and not prev: runs += 1
+                prev = cur
+        raw[name] = runs
+    norm = [raw[name] * sim_loci / n5 for name, _ in preds] if n5 else [0.0] * 5
+    return n5, raw, norm
+
 if __name__ == "__main__":
     with Pool() as p: res = sorted(p.map(chrom, range(1, 20), chunksize=1))
     auto = [(ch, i, w[i]) for ch, w, _ in res if ch < 19 for i in sorted(w)]
@@ -80,9 +113,14 @@ if __name__ == "__main__":
     if xs is not None: print(f"X: the male's X matches one of the female's in {xs:.0%} of windows")
     st0 = Counter(filter(None, (classify(c, .01, .05, .95) for _, _, c in auto))); n0 = sum(st0.values())
     if not n0: sys.exit("No autosomal 1 Mb windows passed filtering.")
+    n5, seg_raw, seg_norm = segment_stats(auto, (.01, .05, .95))
     with open(f"{D}/observed.txt", "w") as out:
         print(*(f"{st0[bool(i), bool(j), k] / n0:.4f}" for i in (0, 1) for j in (0, 1) for k in (0, 1, 2)),
-              -1 if xs is None else f"{xs:.4f}", file=out)
+              -1 if xs is None else f"{xs:.4f}", *(f"{v:.2f}" for v in seg_norm), file=out)
+    print(f"5 Mb segments ({n5} autosomal blocks): "
+          f"share_none={seg_raw['share0']} share>0={seg_raw['share_pos']} share_both={seg_raw['share2']} "
+          f"roh_{n1}={seg_raw['roh1']} roh_{n2}={seg_raw['roh2']} "
+          f"(scaled to 460 blocks: {' '.join(f'{v:.1f}' for v in seg_norm)})")
     for cuts in ((.01, .05, .95), (.005, .05, .9), (.02, .1, .9)):
         st = st0 if cuts == (.01, .05, .95) else Counter(filter(None, (classify(c, *cuts) for _, _, c in auto)))
         n = sum(st.values())
