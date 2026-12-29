@@ -2,7 +2,7 @@
  * the two real cats, what is the true relationship? (approximate Bayesian computation;
  * the answers depend on the assumptions about how the colony bred)
  *
- * Usage: relationship_sim TARGETS SEX1 SEX2 SEED SECONDS MINGAP MAXGAP MODE [SAME_MT]
+ * Usage: relationship_sim TARGETS SEX1 SEX2 SEED SECONDS MINGAP MAXGAP MODE [SAME_MT] [MT_MATCH]
  *        relationship_sim sample:N ...same...     prints N random pairs with their true relationship, for testing
  * TARGETS   observed.txt from sharing_states.py: 12 window fractions, X match (-1 = none), 5 segment counts.
  *           May hold several lines; each is then compared separately.
@@ -11,6 +11,9 @@
  *           3 random fathers, and an unrelated male joins in about 3 years out of 10;
  *           4 random fathers, but no matings between parent and child or (half) siblings if there is a choice
  * SAME_MT   1 = keep only pairs with matching mitochondrial DNA
+ * MT_MATCH  chance that two unrelated founders have matching mitochondrial DNA. The default, 0.012, is for a complete match
+ *           across the whole molecule: 1.2% of pairs among 133 complete cat genomes in GenBank (December 2026).
+ *           For a short control-region test use about 0.12 (Grahn et al. 2011).
  *
  * Output: "PAIR target distance relationship" for the closest pairs, "TOTAL relationship pairs" (before looking
  * at any DNA) and "ELIGIBLE pairs" (after the mitochondrial filter).
@@ -63,9 +66,9 @@ static void born(int i, int d, int m, int y) {
     /* a father's X (kept in h[0]) goes whole to daughters; sons have no second X */
     for (int l = A0; l < L; l++) x->h[1][l] = x->sex == FEMALE ? c[d].h[0][l] : 255;
 }
-static void unrelated(int i, int sex, int year) {
+static void unrelated(int i, int sex, int year, double mt_match) {
     c[i].dad = c[i].mom = -1 - i; c[i].year = year; c[i].sex = sex;
-    c[i].mt = ri(8);      /* unrelated founders match by chance about 12% of the time (Grahn 2011) */
+    c[i].mt = u() < sqrt(mt_match) ? 0 : i + 1;      /* one common type, the rest rare: two cats match with chance mt_match */
     for (int l = 0; l < L; l++) { c[i].h[0][l] = 2 * i % 254; c[i].h[1][l] = l >= A0 && sex == MALE ? 255 : (2 * i + 1) % 254; }
 }
 
@@ -158,7 +161,7 @@ int main(int ac, char **av) {
         if (!nt) { fprintf(stderr, "empty observed file\n"); return 1; }
     }
     int s1 = av[2][0] == 'F', s2 = av[3][0] == 'F', g0 = atoi(av[6]), g1 = atoi(av[7]), mode = atoi(av[8]);
-    int same_mt = ac > 9 ? atoi(av[9]) : 0; double secs = atof(av[5]);
+    int same_mt = ac > 9 ? atoi(av[9]) : 0; double secs = atof(av[5]), mt_match = ac > 10 ? atof(av[10]) : .012;
     s = atoll(av[4]) * 7919 + 12345; for (int i = 0; i < 50; i++) rn();
     genome();
     int cap = nt ? 60000 / nt : 1; if (cap < 3000) cap = 3000;
@@ -167,10 +170,10 @@ int main(int ac, char **av) {
     while (sample ? printed < sample : time(0) - t0 < secs) {
         int nf = 2 + ri(4), n = 0, yrs = 6 + ri(7), room = 6 + ri(19), boss = -1; double litter = 1 + u() * 3;
         char alive[MAXC]; memset(alive, 1, sizeof alive);
-        for (; n < nf; n++) unrelated(n, n < 2 ? n : ri(2), 0);
+        for (; n < nf; n++) unrelated(n, n < 2 ? n : ri(2), 0, mt_match);
         for (int y = 1; y <= yrs; y++) {
             int M[MAXC], F[MAXC], nm = 0, nfm = 0, pop = 0;
-            if (mode == 3 && n < 120 && u() < .3) unrelated(n++, MALE, y - 2);
+            if (mode == 3 && n < 120 && u() < .3) unrelated(n++, MALE, y - 2, mt_match);
             for (int i = 0, n0 = n; i < n0; i++) {
                 if (alive[i] && (y - c[i].year > 9 || u() < .1)) alive[i] = 0;
                 if (!alive[i]) continue;

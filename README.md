@@ -73,6 +73,7 @@ Results are saved in `output/`. Clear that folder before switching to different 
 **Options**
 - `RAW=0 scripts/2_health.sh` skips the raw reads.
 - `SAME_MT=1 scripts/4_simulate_relationship.sh` tells the simulation that step 3 found matching mitochondrial DNA.
+- `MT_MATCH=0.12` changes the chance that two unrelated cats match. The default, 0.012, comes from comparing 133 complete cat mitochondrial genomes in GenBank. Use a higher value if your cats come from an area or breed where one maternal line is common.
 
 ## Reading the results
 
