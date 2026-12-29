@@ -11,7 +11,7 @@ hap=lambda:bytes(1 if x<102 else 0 for x in random.randbytes(n))   # variant fre
 def gam(p):
     o=bytearray(n); k=random.getrandbits(1); st=0
     for i in range(1,n+1):
-        if i==n or ch[i]!=ch[i-1] or random.random()<(pos[i]-pos[i-1])*1.1e-8:
+        if i==n or ch[i]!=ch[i-1] or random.random()<(pos[i]-pos[i-1])*1.9e-8:   # ~1.9 cM/Mb sex-averaged (Li et al. 2016)
             o[st:i]=p[k][st:i]; st=i
             if i<n: k=random.getrandbits(1) if ch[i]!=ch[i-1] else 1-k
     return bytes(o)

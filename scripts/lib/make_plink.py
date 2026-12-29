@@ -14,7 +14,7 @@ def chrom(c):
     for l in open(f"{D}/{c}.tsv"):
         _,p,a,b,qa,qb,da,db,ra,aa,rb,ab=map(int,l.split("\t"))
         if qa<40 or qb<40 or not(.5*m1<=da<=1.6*m1 and .5*m2<=db<=1.6*m2) or not ok(a,ra,aa) or not ok(b,rb,ab): continue
-        bed.append(C[a]|C[b]<<2); bim.append(f"{c}\t{c}:{p}\t{p/1e6:.6f}\t{p}\tG\tA\n")
+        bed.append(C[a]|C[b]<<2); bim.append(f"{c}\t{c}:{p}\t{1.9*p/1e6:.6f}\t{p}\tG\tA\n")   # ~1.9 cM/Mb (Li et al. 2016)
     return bytes(bed),"".join(bim)
 if __name__=="__main__":
     with Pool() as P, open(O+".bed","wb") as B, open(O+".bim","w") as M:

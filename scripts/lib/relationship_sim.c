@@ -15,12 +15,16 @@
 #include <stdint.h>
 static uint64_t s; static inline uint64_t rn(void){s^=s<<13;s^=s>>7;s^=s<<17;return s*2685821657736338717ULL;}
 static inline double u(void){return (rn()>>11)/9007199254740992.0;} static inline int ri(int n){return (int)(u()*n);}
-/* 5 Mb loci; ~1.1 cM per Mb */
+/* 5 Mb loci; domestic cat recombination rates from Li et al. 2016 (G3 6(6):1607-1616, doi:10.1534/g3.116.028746):
+ * autosomal maps 5,857 cM (female) and 3,415 cM (male) over 2,330 Mb (~2.51 and ~1.47 cM/Mb);
+ * sex-averaged X outside PAR ~0.85 cM/Mb. Converted to per-interval crossover probability via Haldane's formula. */
 static const int MB[19]={242,171,143,208,155,150,145,223,161,118,90,97,97,63,64,45,72,86,131};
-enum{MAXC=400,ML=520}; static int L,A0,start[ML]; 
+enum{MAXC=400,ML=520}; static int L,A0,start[ML];
+static double RF_AUTO_F, RF_AUTO_M, RF_X_F;
 typedef struct{int dad,mom,sex,year,mt;uint8_t h[2][ML];}Cat; static Cat c[MAXC];
-static void gamete(const Cat*p,uint8_t*o){int k=0;for(int i=0;i<L;i++){
-  if(start[i])k=ri(2);else if(u()<.055)k^=1; 
+static double haldane(double morgans){return 0.5*(1.0-exp(-2.0*morgans));}
+static void gamete(const Cat*p,uint8_t*o){int k=0;double r_auto=p->sex?RF_AUTO_F:RF_AUTO_M;for(int i=0;i<L;i++){
+  if(start[i])k=ri(2);else if(u()<(i>=A0?RF_X_F:r_auto))k^=1;
   o[i]=p->h[k][i];} }
 static void born(int i,int d,int m,int y){Cat*x=&c[i];x->dad=d;x->mom=m;x->mt=c[m].mt;x->year=y;x->sex=ri(2);
  gamete(&c[m],x->h[0]);gamete(&c[d],x->h[1]);
@@ -49,6 +53,9 @@ int main(int ac,char**av){
  int s1=av[2][0]=='F',s2=av[3][0]=='F';av+=3;ac-=3;
  s=atoll(av[1])*7919+12345;double T=atof(av[2]);int g0=atoi(av[3]),g1=atoi(av[4]),mode=atoi(av[5]),needmt=ac>6?atoi(av[6]):0;
  for(int k=0;k<19;k++){if(k==18)A0=L;for(int j=0;j<MB[k]/5;j++){start[L]=j==0;L++;}}
+ RF_AUTO_F=haldane(5.0*(5857.0/2330.0)/100.0);
+ RF_AUTO_M=haldane(5.0*(3415.0/2330.0)/100.0);
+ RF_X_F=haldane(5.0*0.85/100.0);
  /* O = observed window fractions: [cat 1 inbred][cat 2 inbred][haplotypes shared] */
  for(int i=0;i<50;i++)rn(); time_t t0=time(0); long tot[8]={0};
  const char*N[8]={"parent_child","full_sibling","half_sibling_same_mother","half_sibling_same_father","grandparent_grandchild","full_aunt_uncle","half_aunt_uncle","other_relative"};

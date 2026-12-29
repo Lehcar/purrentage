@@ -31,11 +31,11 @@ class Genome:
         _, off, w, lw = s.i["chr" + chrom]; o = lambda p: off + (p - 1) // w * lw + (p - 1) % w
         return s.m[o(a):o(b) + 1].replace(b"\n", b"").decode().upper()
 
-def gamete(rng, length, crossovers=True):
-    """[(start, copy)] - which of the parent's two copies is passed on, switching about once per 100 Mb"""
+def gamete(rng, length, rate=1.9e-8):
+    """[(start, copy)] - which of the parent's two copies is passed on (domestic cat rates from Li et al. 2016)"""
     k, p, out = rng.getrandbits(1), 0, []
     while p < length:
-        out.append((p, k)); p += rng.expovariate(1e-8); k = 1 - k
+        out.append((p, k)); p += rng.expovariate(rate); k = 1 - k
     return out
 at = lambda g, p: g[bisect.bisect_right(g, (p, 9)) - 1][1]
 
@@ -45,7 +45,8 @@ def inherit(chrom):
     H = {"TestMum": lambda p: ("m1", "m2"), "TestDad": lambda p: ("d1", None if X else "d2")}
     for kid, sex in CATS.items():
         if kid in H: continue
-        gm, gd = gamete(rng, L), gamete(rng, L)
+        gm = gamete(rng, L, 0.85e-8 if X else 2.51e-8)
+        gd = gamete(rng, L, 1.47e-8)
         H[kid] = lambda p, gm=gm, gd=gd, sex=sex: (f"m{at(gm, p) + 1}", (None if sex == "M" else "d1") if X else f"d{at(gd, p) + 1}")
     return H
 
