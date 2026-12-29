@@ -2,12 +2,13 @@
 # Estimate the odds of each relationship by simulating small, closed (inbred) cat colonies.
 # Run 1_relatedness.sh first. Takes about a minute. Set SAME_MT=1 if 3_mitochondria.sh found a match.
 # Uses the cats' ages if both have "age_years" in cats.json; otherwise allows an age gap of up to 6 years either way.
+# Shows the odds under five assumptions about how the group bred. Trust what they agree on.
 # The odds depend heavily on the colony assumptions; do not use this for cats from a large outbred population.
 source "$(dirname "$0")/lib/common.sh"
 need python3 "${CC:-cc}"; build relationship_sim
 OBS=$OUT/relatedness/observed.txt; [ -s "$OBS" ] || { echo "Run 1_relatedness.sh first." >&2; exit 1; }
 D=$OUT/simulation; mkdir -p "$D"; SECS=${SECS:-55}; pids=()
-for mode in 0 1 2; do for rep in 1 2; do
+for mode in 0 1 2 3 4; do for rep in 1 2; do
   "$OUT/relationship_sim" "$OBS" "$SEX1" "$SEX2" "$((mode * 10 + rep))" "$SECS" "$GAP_MIN" "$GAP_MAX" "$mode" "${SAME_MT:-0}" > "$D/$mode.$rep" & pids+=($!)
 done; done
 for p in "${pids[@]}"; do wait "$p"; done
@@ -19,4 +20,6 @@ else ages="Ages not given for both cats: allowed an age gap of up to $GAP_MAX ye
 { echo "$ages"
   python3 "$LIB/relationship_summary.py" "random fathers" "$D"/0.*
   python3 "$LIB/relationship_summary.py" "a new dominant male each year" "$D"/1.*
-  python3 "$LIB/relationship_summary.py" "one long-term dominant male" "$D"/2.*; } | tee "$OUT/simulation.txt"
+  python3 "$LIB/relationship_summary.py" "one long-term dominant male" "$D"/2.*
+  python3 "$LIB/relationship_summary.py" "random fathers, and an unrelated male sometimes joins" "$D"/3.*
+  python3 "$LIB/relationship_summary.py" "random fathers, avoiding close relatives" "$D"/4.*; } | tee "$OUT/simulation.txt"

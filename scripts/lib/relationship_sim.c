@@ -7,7 +7,9 @@
  * TARGETS   observed.txt from sharing_states.py: 12 window fractions, X match (-1 = none), 5 segment counts.
  *           May hold several lines; each is then compared separately.
  * SEX       F or M.  GAP = years cat 2 is younger than cat 1 (negative = older)
- * MODE      0 random fathers; 1 new dominant male each year; 2 dominant male until he dies
+ * MODE      0 random fathers; 1 new dominant male each year; 2 dominant male until he dies;
+ *           3 random fathers, and an unrelated male joins in about 3 years out of 10;
+ *           4 random fathers, but no matings between parent and child or (half) siblings if there is a choice
  * SAME_MT   1 = keep only pairs with matching mitochondrial DNA
  *
  * Output: "PAIR target distance relationship" for the closest pairs, "TOTAL relationship pairs" (before looking
@@ -168,6 +170,7 @@ int main(int ac, char **av) {
         for (; n < nf; n++) unrelated(n, n < 2 ? n : ri(2), 0);
         for (int y = 1; y <= yrs; y++) {
             int M[MAXC], F[MAXC], nm = 0, nfm = 0, pop = 0;
+            if (mode == 3 && n < 120 && u() < .3) unrelated(n++, MALE, y - 2);
             for (int i = 0, n0 = n; i < n0; i++) {
                 if (alive[i] && (y - c[i].year > 9 || u() < .1)) alive[i] = 0;
                 if (!alive[i]) continue;
@@ -177,7 +180,12 @@ int main(int ac, char **av) {
             if (!nm || !nfm) break;
             if (mode != 2 || boss < 0 || !alive[boss]) boss = M[ri(nm)];
             for (int f = 0; f < nfm; f++) {
-                int d = mode ? boss : M[ri(nm)];
+                int d = mode == 1 || mode == 2 ? boss : M[ri(nm)];
+                if (mode == 4) {
+                    int ok[MAXC], k = 0;
+                    for (int i = 0; i < nm; i++) if (rel(M[i], F[f]) > HSF) ok[k++] = M[i];
+                    if (k) d = ok[ri(k)];
+                }
                 for (int k = (int)(litter + u()); k > 0 && pop < room && n < MAXC - 1; k--, pop++) born(n++, d, F[f], y);
             }
         }
