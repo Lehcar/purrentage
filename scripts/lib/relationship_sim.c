@@ -77,8 +77,9 @@ static void unrelated(int i, int sex, int year, double mt_match) {
 enum { PC, FS, HSM, HSF, GP, FAU, HAU, OTHER, NREL };
 static const char *NAME[NREL] = {"parent_child","full_sibling","half_sibling_same_mother","half_sibling_same_father",
                                  "grandparent_grandchild","full_aunt_uncle","half_aunt_uncle","other_relative"};
-static int full(int a, int b) { return c[a].dad >= 0 && c[a].dad == c[b].dad && c[a].mom == c[b].mom; }
-static int half(int a, int b) { return c[a].dad >= 0 && c[b].dad >= 0 && !full(a, b) && (c[a].dad == c[b].dad || c[a].mom == c[b].mom); }
+/* founders have made-up negative parent numbers, so check for those before looking a cat up */
+static int full(int a, int b) { return a >= 0 && b >= 0 && c[a].dad >= 0 && c[a].dad == c[b].dad && c[a].mom == c[b].mom; }
+static int half(int a, int b) { return a >= 0 && b >= 0 && c[a].dad >= 0 && c[b].dad >= 0 && !full(a, b) && (c[a].dad == c[b].dad || c[a].mom == c[b].mom); }
 static int child(int k, int p) { return c[k].mom == p || c[k].dad == p; }
 static int grandchild(int k, int g) { return (c[k].mom >= 0 && child(c[k].mom, g)) || (c[k].dad >= 0 && child(c[k].dad, g)); }
 static int rel(int a, int b) {
