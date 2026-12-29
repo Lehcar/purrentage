@@ -1,0 +1,12 @@
+# conda env create -f environment.yml && conda activate cat-dna
+name: cat-dna
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python>=3.9
+  - c-compiler
+  - htslib      # tabix
+  - samtools
+  - minimap2
+  - king        # only for 5_king.sh

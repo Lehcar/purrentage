@@ -1,0 +1,5 @@
+# Variants checked in addition to the OMIA table (felCat9 position, plus-strand reference>variant)
+id	gene	phenotype	cdna	chrom	pos	ref	alt	kind
+CMAH_c.364	CMAH	Blood type AB (type "c" allele)	c.364C>T	B2	4947519	C	T	trait
+MYBPC3_A74T	MYBPC3	Common heart-gene variant, not shown to cause disease	c.220G>A	D1	101340643	C	T	trait
+P2RY1_A236G	P2RY1	Weaker response to clopidogrel (blood thinner)	c.707C>G	C2	113784737	G	C	trait

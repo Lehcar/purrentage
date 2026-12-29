@@ -1,0 +1,37 @@
+"""Shared settings, read from cats.json in the project folder (or the file named in $CATS_CONFIG).
+`python3 config.py` prints the settings as shell variables for the .sh scripts."""
+import glob, json, os, re, shlex, sys
+
+LIB = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(LIB))
+REF = os.path.join(ROOT, "reference")
+OUT = os.path.abspath(os.environ.get("CATS_OUTPUT", os.path.join(ROOT, "output")))
+_path = os.environ.get("CATS_CONFIG", os.path.join(ROOT, "cats.json"))
+try:
+    _c = json.load(open(_path))
+except FileNotFoundError:
+    sys.exit(f"Settings file not found: {_path}. Copy cats.example.json to cats.json and edit it.")
+CATS = _c["cats"]
+if len(CATS) != 2:
+    sys.exit("cats.json must list exactly two cats.")
+for c in CATS:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", c["name"]):
+        sys.exit(f"Cat names may use only letters, numbers, - and _: {c['name']!r}")
+    if c.get("sex") not in ("F", "M"):
+        sys.exit(f"Set \"sex\" to \"F\" or \"M\" for {c['name']}.")
+    c["gvcf"] = os.path.join(ROOT, c["gvcf"])
+    c["fastq_files"] = sorted(glob.glob(os.path.join(ROOT, c["fastq"]))) if c.get("fastq") else []
+NAMES = [c["name"] for c in CATS]
+if NAMES[0] == NAMES[1]:
+    sys.exit("The two cats need different names.")
+GVCF = {c["name"]: c["gvcf"] for c in CATS}
+SEX = {c["name"]: c["sex"] for c in CATS}
+GAP = _c.get("age_gap_years", [0, 6])          # how many years younger cat 2 is than cat 1: [min, max]
+CHROMS = "A1 A2 A3 B1 B2 B3 B4 C1 C2 D1 D2 D3 D4 E1 E2 E3 F1 F2 X".split()
+
+if __name__ == "__main__":
+    q = shlex.quote
+    print(f"ROOT={q(ROOT)} REF={q(REF)} OUT={q(OUT)} GAP_MIN={int(GAP[0])} GAP_MAX={int(GAP[1])}")
+    for i, c in enumerate(CATS, 1):
+        print(f"CAT{i}={q(c['name'])} SEX{i}={c['sex']} GVCF{i}={q(c['gvcf'])}")
+        print(f"FASTQ{i}=({' '.join(map(q, c['fastq_files']))})")

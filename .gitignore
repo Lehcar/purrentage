@@ -1,0 +1,37 @@
+# Raw and processed DNA: never commit
+/venusdemeow/
+/marsthedestroyero/
+/dna/
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.vcf.gz
+*.gvcf.gz
+*.tbi
+*.bam
+*.bai
+*.cram
+*.crai
+*.bed
+*.bim
+*.fam
+
+# Downloaded reference data and working files (rebuilt by the scripts)
+/reference/
+/output/
+
+# Superseded scripts, kept locally only
+/archive/
+
+# Third-party checkout, not used by these scripts
+/vcftools/
+
+__pycache__/
+.DS_Store
+
+# Your own settings (start from cats.example.json)
+/cats.json
+
+# Your own reports and saved results
+/results/
