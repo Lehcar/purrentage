@@ -86,7 +86,7 @@ Results are saved in `output/`. Clear that folder before switching to different 
 | Half siblings, or aunt/uncle and niece/nephew | 50% | 0% |
 | Unrelated | 100% | 0% |
 
-**Inbreeding blurs these categories.** Inbred relatives share more than the table suggests, and both the standard kinship score and KING's relationship labels can be wrong. Step 4 is meant for that case. Its odds depend on assumptions about how the group bred, so treat them as a rough guide, and don't use them for cats from a large, mixed population.
+**Inbreeding blurs these categories.** Inbred relatives share more than the table suggests, and both the standard kinship score and KING's relationship labels can be wrong. Step 4 is meant for that case. It simulates millions of cat pairs and keeps the ones that look most like yours, under five different assumptions about how the group bred. Trust what the five agree on, treat the exact odds as a rough guide, and don't use them for cats from a large, mixed population.
 
 **Health (`health.txt`)**
 - **Clear** means that exact published variant is absent. It doesn't rule out the disease.
