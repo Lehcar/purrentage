@@ -60,12 +60,14 @@ static void next_record(Reader *r) {
     }
 
     if (!strcmp(alt, "<NON_REF>")) {            /* hom-ref block */
-        char *e = strstr(info, "END=");
-        if (e) r->end = atol(e + 4);
+        if (gt && !(gt[0] == '0' && (!gt[1] || ((gt[1] == '/' || gt[1] == '|') && gt[2] == '0')))) return;
+        for (char *e = strstr(info, "END="); e; e = strstr(e + 1, "END=")) {
+            if (e == info || e[-1] == ';') { r->end = atol(e + 4); break; }
+        }
         r->ref_reads = r->dp;
         r->usable = 1;
-    } else if (!ref[1] && alt[1] == ',' && alt[2] == '<' && gt && strlen(gt) >= 3
-               && (gt[0] == '0' || gt[0] == '1') && (gt[2] == '0' || gt[2] == '1')) {
+    } else if (!ref[1] && alt[0] != '*' && alt[1] == ',' && alt[2] == '<' && gt && strlen(gt) >= 3
+               && (gt[0] == '0' || gt[0] == '1') && (gt[1] == '/' || gt[1] == '|') && (gt[2] == '0' || gt[2] == '1')) {
         r->usable = r->is_snp = 1;
         r->alt = alt[0];
         r->gt = (gt[0] == '1') + (gt[2] == '1');

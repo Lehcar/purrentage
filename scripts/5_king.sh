@@ -10,4 +10,4 @@ king -b cats.bed --kinship --prefix standard > standard.log
 for r in 1 2; do python3 "$LIB/add_filler_cats.py" cats "padded$r" 8 "$r" "$r"
   king -b "padded$r.bed" --ibdseg --sexchr 19 --prefix "segments$r" > "segments$r.log"; done
 { echo "Standard score (KING-robust)"; cat standard.kin0
-  for r in 1 2; do echo; echo "KING --ibdseg, site subset $r"; cat "segments$r.seg"; done; } | tee "$OUT/king.txt"
+  for r in 1 2; do echo; echo "KING --ibdseg, site subset $r"; [ -f "segments$r.seg" ] && cat "segments$r.seg" || echo "(no IBD segments found)"; done; } | tee "$OUT/king.txt"

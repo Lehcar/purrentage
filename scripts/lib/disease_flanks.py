@@ -1,6 +1,6 @@
 """Step 1 of disease panel: fetch +-150 bp around each OMIA variant from the public Fca126 genome (UCSC).
 Usage: disease_flanks.py omia_variants.tsv OUT_DIR   -> variants.json, flanks.fa   (no cat data is sent)"""
-import json,re,sys,time,urllib.request
+import json,os,re,sys,time,urllib.request
 from concurrent.futures import ThreadPoolExecutor
 T,O=sys.argv[1:3]; F=150
 R=[l.rstrip("\n").split("\t") for l in open(T)]; i=next(k for k,r in enumerate(R) if r[0]=="OMIA Variant ID")
@@ -28,10 +28,16 @@ for v in V:
         s=int(p[1]); e=int(p[2]) if p[0]!="sub" and len(p)>2 and p[2] and p[2].isdigit() else s
         if e-s<=60 and v["chrom"] in CHR: J.append((v,n,s,e))
 with ThreadPoolExecutor(8) as ex: S=list(ex.map(lambda j:fetch((j[0]["chrom"],j[2]-1-F,j[3]+F,"Fca126" in j[0]["asm"])),J))
-with open(O+"/flanks.fa","w") as o:
+ok = 0
+with open(O+"/flanks.fa.part","w") as o:
     for (v,n,s,e),q in zip(J,S):
         if q.startswith("ERR"): print(v["id"],q); continue
-        v.setdefault("ref",{})[n]=q[F:len(q)-F]; o.write(f">{v['id']}_{n}\n{q}\n")
-json.dump(V,open(O+"/variants.json","w"))
-print(len(V),"variants;",len(J),"small enough to test; without coordinates or too large:",[(v["id"],v["gene"],v["pheno"][:30]) for v in V if not v.get("ref")])
+        v.setdefault("ref",{})[n]=q[F:len(q)-F]; o.write(f">{v['id']}_{n}\n{q}\n"); ok += 1
+if not ok:
+    os.remove(O+"/flanks.fa.part")
+    sys.exit("Could not download flanking sequences from UCSC; check network connection and retry.")
+os.replace(O+"/flanks.fa.part", O+"/flanks.fa")
+with open(O+"/variants.json.part","w") as o: json.dump(V,o)
+os.replace(O+"/variants.json.part", O+"/variants.json")
+print(len(V),"variants;",len(J),"small enough to test;",ok,"fetched; without coordinates or too large:",[(v["id"],v["gene"],v["pheno"][:30]) for v in V if not v.get("ref")])
 bad=[(v["id"],v["gene"],v["parts"][0],v["ref"].get(0)) for v in V if v.get("ref") and v["parts"][0][0]=="sub" and v["ref"].get(0)!=v["parts"][0][2]]; print("stated reference base disagrees:",bad)

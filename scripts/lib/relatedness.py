@@ -7,7 +7,7 @@ Expected: ~0.25 parent/child or full siblings, ~0.125 half siblings, ~0 unrelate
 Opposite homozygotes (0 vs 2 copies) separate parent/child (almost none anywhere)
 from full siblings (none in ~75% of the genome, common in the rest).
 """
-import glob
+import os
 import sys
 from collections import Counter, defaultdict
 
@@ -27,7 +27,23 @@ def load(folder, chrom):
 
 
 def median(xs):
-    return sorted(xs)[len(xs) // 2]
+    if not xs:
+        raise ValueError("Cannot compute median of empty depth list.")
+    s = sorted(xs)
+    m = len(s) // 2
+    return s[m] if len(s) % 2 else (s[m - 1] + s[m]) / 2
+
+
+def autosomal_medians(folder):
+    """Median depth across autosomes, computed as the median of per-chromosome medians."""
+    m1, m2 = [], []
+    for chrom in range(1, X):
+        d1, d2 = [], []
+        for s in load(folder, chrom):
+            d1.append(s[6]); d2.append(s[7])
+        if d1:
+            m1.append(median(d1)); m2.append(median(d2))
+    return median(m1), median(m2)
 
 
 def reads_agree(gt, ref, alt):
@@ -63,11 +79,9 @@ def stats(c):
 def main():
     folder = sys.argv[1]
     n1, n2 = config.NAMES
-    d1, d2 = [], []
-    for s in load(folder, 16):
-        d1.append(s[6]); d2.append(s[7])
-    med1, med2 = median(d1), median(d2)
-    print(f"median depth: {n1} {med1}x, {n2} {med2}x\n")
+    opp_sex = sorted(config.SEX.values()) == ["F", "M"]
+    med1, med2 = autosomal_medians(folder)
+    print(f"median depth: {n1} {med1:g}x, {n2} {med2:g}x\n")
     with open(f"{folder}/medians.txt", "w") as out:
         print(med1, med2, file=out)
 
@@ -83,7 +97,8 @@ def main():
                 c[s[2], s[3]] += 1
                 w[s[1] // WINDOW][s[2], s[3]] += 1
         h1, h2, both, opp, kin = stats(c)
-        print(row.format(name, sum(c.values()), h1, h2, both, opp, f"{kin:.3f}"))
+        kin_str = "n/a" if chrom == X and opp_sex else f"{kin:.3f}"
+        print(row.format(name, sum(c.values()), h1, h2, both, opp, kin_str))
         if chrom != X:
             total += c
             windows += [(name, i, w[i]) for i in sorted(w)]
@@ -91,19 +106,25 @@ def main():
     n = sum(total.values())
     print(row.format("AUTO", n, h1, h2, both, opp, f"{kin:.3f}"))
     print(f"\n(het_1 = {n1}, het_2 = {n2}; AUTO = all autosomes, X excluded)")
-    print(f"opposite homozygotes: {100 * opp / n:.2f}% of autosomal sites")
+    if n:
+        print(f"opposite homozygotes: {100 * opp / n:.2f}% of autosomal sites")
 
     callable_ = 0
-    for f in glob.glob(f"{folder}/*.err"):
-        for line in open(f):
-            w = line.split()
-            if w[:1] == ["callable"] and w[1] != str(X):
-                callable_ += int(w[2])
+    for chrom in range(1, X):
+        err = f"{folder}/{chrom}.err"
+        if os.path.exists(err):
+            for line in open(err):
+                w = line.split()
+                if w[:1] == ["callable"] and w[1] != str(X):
+                    callable_ += int(w[2])
     if callable_:
         differ = loose[1] + loose[2]
-        print(f"overall similarity: genotypes identical at {100 * (1 - differ / callable_):.2f}% of "
-              f"{callable_:,} readable autosomal bases (1 difference per {callable_ / differ:.0f}); "
-              f"{100 * loose[2] / differ:.1f}% of differences share no letter")
+        if differ:
+            print(f"overall similarity: genotypes identical at {100 * (1 - differ / callable_):.2f}% of "
+                  f"{callable_:,} readable autosomal bases (1 difference per {callable_ / differ:.0f}); "
+                  f"{100 * loose[2] / differ:.1f}% of differences share no letter")
+        else:
+            print(f"overall similarity: genotypes identical at 100.00% of {callable_:,} readable autosomal bases (no differences)")
 
     hist, used, low1, low2 = Counter(), 0, 0, 0
     with open(f"{folder}/windows.tsv", "w") as out:
@@ -118,8 +139,9 @@ def main():
             low2 += b / t < .05
             print(name, i, t, f"{o/t:.4f}", f"{a/t:.4f}", f"{b/t:.4f}", sep="\t", file=out)
     print(f"\n1 Mb windows by % opposite homozygotes ({used} windows):")
-    for k in range(16):
-        print(f"  {k:>2}{'+' if k == 15 else ' '}% {hist[k]:>5} {'#' * round(200 * hist[k] / used)}")
+    if used:
+        for k in range(16):
+            print(f"  {k:>2}{'+' if k == 15 else ' '}% {hist[k]:>5} {'#' * round(200 * hist[k] / used)}")
     print(f"windows with almost no het sites: {n1} {low1}, {n2} {low2}")
 
 

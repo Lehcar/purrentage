@@ -48,7 +48,11 @@ def strands():
     import gzip
     S = {}
     for l in gzip.open(gc.GTF, "rt"):
-        f = l.split("\t", 8); S[re.search(r'gene_name "([^"]+)"', f[8]).group(1)] = f[6]
+        if l.startswith("#"): continue
+        f = l.split("\t", 8)
+        if len(f) < 9: continue
+        m = re.search(r'gene_name "([^"]+)"', f[8])
+        if m: S[m.group(1)] = f[6]
     return S
 
 def length_change(p):
@@ -97,7 +101,7 @@ def genotype(row, base):
             y = [z for z in here if z in called]; g = [base, base]
             if y:
                 z = y[0]; al, off = alleles(z), pos - z["pos"]; best = z
-                g = [(al[int(i)][off] if len(al[int(i)]) == len(z["ref"]) else "?") if i != "." else "?" for i in z["gt"]]
+                g = [(al[int(i)][off] if len(al[int(i)]) == len(z["ref"]) and al[int(i)] not in ("*", "<NON_REF>") else "?") if i != "." else "?" for i in z["gt"]]
             n = g.count(row["alt"]); ok = best["dp"] >= 8 and best["gq"] >= 20 and base in (row["ref"], row["alt"])
             r = dict(status="UNTESTED" if not ok or "?" in g else "FOUND" if n else "CLEAR", copies=n)
         else:
@@ -132,5 +136,5 @@ if __name__ == "__main__":
     json.dump(rows, open(O, "w"), indent=1)
     with open(os.path.join(D, "targets.fa"), "w") as f:       # +-75 bases around each position, to pull out raw reads
         for r in rows:
-            if "pos" in r: f.write(f">{r['chrom']}:{r['pos']}\n{gc.seq(r['chrom'], r['pos'] - 75, r['pos'] + 75)}\n")
+            if "pos" in r: f.write(f">{r['chrom']}:{r['pos']}\n{gc.seq(r['chrom'], max(1, r['pos'] - 75), r['pos'] + 75)}\n")
     print(len({r["id"] for r in rows}), "published variants,", sum("pos" in r for r in rows), "positions placed on felCat9")

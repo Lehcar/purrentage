@@ -12,7 +12,8 @@ if not os.path.exists(BIG):
         for t,p in (("s",s),("e",e)):
             a,b=(p-1500,p-200) if t=="s" else (p+200,p+1500)
             d=json.load(urllib.request.urlopen(f"https://api.genome.ucsc.edu/getData/sequence?genome=GCF_018350175.1;chrom=NC_0{CHR[c]}.1;start={a};end={b}",timeout=60))["dna"]; fa+=f">{c}_{s}_{t}\n{d.upper()}\n"
-    open(BIG,"w").write(fa)
+    with open(BIG+".part","w") as fh: fh.write(fa)
+    os.replace(BIG+".part", BIG)
 paf=subprocess.run(["minimap2","-x","asm10","-I","1G","--secondary=no",os.path.join(config.REF,"felCat9.fa"),BIG],capture_output=True,text=True,check=True).stdout
 M={}
 for l in paf.splitlines():
@@ -20,6 +21,8 @@ for l in paf.splitlines():
     if f[5]=="chr"+k.split("_")[0] and int(f[9])>M.get(k,(0,))[0]: M[k]=(int(f[9]),int(f[7]),int(f[8]))
 def depth(cat,c,s,e):
     t=n=0
+    s=max(1,s)
+    if e<s: return 0.0
     for r in gc.records(cat,c,s,e):
         a,b=max(r["pos"],s),min(r["end"],e)
         if b>=a: t+=r["dp"]*(b-a+1); n+=b-a+1
@@ -30,4 +33,6 @@ for n,(c,s,e) in B.items():
         k=f"{c}_{s}_"; 
         if k+"s" not in M or k+"e" not in M: print(n,"unmapped",M.get(k+"s"),M.get(k+"e")); continue
         x=sorted((M[k+"s"][1:],M[k+"e"][1:])); S,E=x[0][1]+200,x[1][0]-200
-    w=E-S; print(n,f"{c}:{S}-{E} ({w:,} bp)",*[f"{cat}: inside {depth(cat,c,S,E):.1f}x, flanks {depth(cat,c,S-w-5000,S-3000):.1f}x / {depth(cat,c,E+3000,E+w+5000):.1f}x;" for cat in gc.CATS])
+    w=E-S
+    if w<=0: print(n,"invalid mapped span",S,E); continue
+    print(n,f"{c}:{S}-{E} ({w:,} bp)",*[f"{cat}: inside {depth(cat,c,S,E):.1f}x, flanks {depth(cat,c,S-w-5000,S-3000):.1f}x / {depth(cat,c,E+3000,E+w+5000):.1f}x;" for cat in gc.CATS])

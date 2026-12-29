@@ -17,7 +17,7 @@ def chrom(c):
         bed.append(C[a]|C[b]<<2); bim.append(f"{c}\t{c}:{p}\t{p/1e6:.6f}\t{p}\tG\tA\n")
     return bytes(bed),"".join(bim)
 if __name__=="__main__":
-    with Pool(8) as P, open(O+".bed","wb") as B, open(O+".bim","w") as M:
+    with Pool() as P, open(O+".bed","wb") as B, open(O+".bim","w") as M:
         B.write(b"\x6c\x1b\x01")
         for b,m in P.imap(chrom,range(1,19)): B.write(b); M.write(m)
     open(O+".fam","w").write("".join(f"{n} {n} 0 0 {2 if config.SEX[n]=='F' else 1} -9\n" for n in (n1,n2)))

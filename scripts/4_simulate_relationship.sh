@@ -11,7 +11,10 @@ for mode in 0 1 2; do for rep in 1 2; do
   "$OUT/relationship_sim" "$OBS" "$SEX1" "$SEX2" "$((mode * 10 + rep))" "$SECS" "$GAP_MIN" "$GAP_MAX" "$mode" "${SAME_MT:-0}" > "$D/$mode.$rep" & pids+=($!)
 done; done
 for p in "${pids[@]}"; do wait "$p"; done
-if [ "$GAP_MIN" = "$GAP_MAX" ]; then ages="Age gap used: ${GAP_MIN#-} year(s), from the ages in cats.json"
+if [ "$GAP_MIN" = "$GAP_MAX" ]; then
+  if [ "$GAP_MIN" -eq 0 ]; then ages="Age gap used: 0 years (same age, from cats.json)"
+  elif [ "$GAP_MIN" -gt 0 ]; then ages="Age gap used: $GAP_MIN year(s) ($CAT1 older than $CAT2, from cats.json)"
+  else ages="Age gap used: ${GAP_MIN#-} year(s) ($CAT2 older than $CAT1, from cats.json)"; fi
 else ages="Ages not given for both cats: allowed an age gap of up to $GAP_MAX years either way"; fi
 { echo "$ages"
   python3 "$LIB/relationship_summary.py" "random fathers" "$D"/0.*
