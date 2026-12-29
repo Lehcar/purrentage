@@ -3,15 +3,16 @@
     {
       "name": "Cat1",
       "sex": "F",
+      "age_years": 5,
       "gvcf": "dna/cat1/cat1.gvcf.gz",
       "fastq": "dna/cat1/*.fastq.gz"
     },
     {
       "name": "Cat2",
       "sex": "M",
+      "age_years": 2,
       "gvcf": "dna/cat2/cat2.gvcf.gz",
       "fastq": "dna/cat2/*.fastq.gz"
     }
-  ],
-  "age_gap_years": [0, 6]
+  ]
 }

@@ -42,15 +42,15 @@ If your reads come as separate `_R1` and `_R2` files, interleave them first, for
    cp cats.example.json cats.json
    ```
 
-   - `fastq` is optional.
-   - `age_gap_years` is how many years younger the second cat is, as a range, so list the older cat first. Only step 4 uses it.
+   - `fastq` is optional. Leave it out if you don't have raw reads.
+   - `age_years` is optional, and only step 4 uses it. Knowing the age gap helps narrow down the relationship: for example, cats of the same age can't be parent and child. An estimate is fine, but leave it out if you're unsure, because a wrong age can skew the odds. If either age is missing, step 4 considers any gap of up to 6 years, with either cat being the older one.
 
 ## Check that it works
 
 The test makes a small, made-up cat family with known answers, runs the tool on it, and compares the results. It uses no real cat's DNA and doesn't touch your `cats.json`.
 
 ```bash
-tests/run_tests.sh quick   # relatedness only, no downloads, about 1 minute
+tests/run_tests.sh quick   # relatedness only, no downloads, 1 to 2 minutes
 tests/run_tests.sh         # every step, about 5 minutes
 ```
 

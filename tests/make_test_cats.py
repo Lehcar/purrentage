@@ -10,8 +10,8 @@ CHROMS = "A1 A2 A3 B1 B2 B3 B4 C1 C2 D1 D2 D3 D4 E1 E2 E3 F1 F2 X".split()
 LENGTH = dict(zip(CHROMS, (242100913, 171471747, 143202405, 208212889, 155302638, 149751809, 144528695, 222790142, 161193150,
                            117648028, 90186660, 96884206, 96521652, 63494689, 64340295, 44648284, 71664243, 85752456, 130557009)))
 CATS = {"TestMum": "F", "TestDad": "M", "TestSister": "F", "TestBrother": "M"}
-PAIRS = {"siblings": ("TestSister", "TestBrother", [0, 0]), "parent_child": ("TestMum", "TestBrother", [1, 6]),
-         "unrelated": ("TestMum", "TestDad", [0, 6])}
+PAIRS = {"siblings": ("TestSister", "TestBrother", (2, 2)), "parent_child": ("TestMum", "TestBrother", (5, 2)),
+         "child_parent_no_ages": ("TestBrother", "TestMum", (None, None)), "unrelated": ("TestMum", "TestDad", (5, None))}   # with their ages
 SITES_PER_MB, DEPTH = 500, 30
 # Planted variants: gene, chromosome, felCat9 position, plus-strand change (or bases deleted), which parental copies carry it
 PLANTED = [("F12", "A1", 175382065, "G", "C", "m1 d1"), ("CMAH", "B2", 4938728, "T", "A", "m1 d1 d2"),
@@ -103,11 +103,10 @@ def gvcf(folder, fasta):
         ps.append(subprocess.Popen(["tabix", "-f", "-p", "vcf", path]))
     if any(p.wait() for p in ps): sys.exit("tabix failed")
     truth = dict(sharing={}, x_match={}, planted={k: v for _, _, cp in res for k, v in cp.items()})
-    for k, (a, b, gap) in PAIRS.items():
+    for k, (a, b, ages) in PAIRS.items():
         t = sum((s[k] for c, s, _ in res if c != "X"), Counter()); x = next(s[k] for c, s, _ in res if c == "X")
         truth["sharing"][k] = [t[i] / sum(t.values()) for i in (0, 1, 2)]; truth["x_match"][k] = 1 - x[0] / sum(x.values())
-        json.dump(dict(cats=[dict(name=c, sex=CATS[c], gvcf=f"{folder}/{c}.gvcf.gz", fastq=f"{folder}/{c}.fastq.gz") for c in (a, b)],
-                       age_gap_years=gap), open(f"{folder}/{k}.json", "w"), indent=1)
+        json.dump(dict(cats=[dict(name=c, sex=CATS[c], **({} if age is None else {"age_years": age}), gvcf=f"{folder}/{c}.gvcf.gz", fastq=f"{folder}/{c}.fastq.gz") for c, age in zip((a, b), ages)]), open(f"{folder}/{k}.json", "w"), indent=1)
     json.dump(truth, open(f"{folder}/truth.json", "w"), indent=1)
 
 def reads(job):

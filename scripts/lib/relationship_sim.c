@@ -2,7 +2,7 @@
  * resembles the two real cats, what is the true relationship?
  * (approximate Bayesian computation; answers depend on the colony assumptions)
  * Usage: relationship_sim OBSERVED SEX1 SEX2 SEED SECONDS MINGAP MAXGAP MODE [SAME_MT]
- * OBSERVED = observed.txt from sharing_states.py; SEX = F or M; GAP = years cat 2 is younger than cat 1
+ * OBSERVED = observed.txt from sharing_states.py; SEX = F or M; GAP = years cat 2 is younger than cat 1 (negative = older)
  * MODE 0 = random fathers, 1 = new dominant male each year, 2 = dominant male until he dies
  * SAME_MT 1 = keep only pairs with matching mitochondrial DNA
  * Prints one line per reasonably close pair: distance relationship

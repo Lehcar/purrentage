@@ -18,7 +18,7 @@ for k, (s0, s1, s2) in T["sharing"].items():
 def odds(k):
     b = re.search(r"random fathers.*?distance<=0.15: \d+ matching pairs\n(.*?)(?:\n\n|\n distance|\Z)", read(k, "simulation.txt"), re.S)
     return {m[0]: float(m[1]) for m in re.findall(r"^\s+(\w+)\s.*?after DNA\s+([\d.]+)%", b.group(1), re.M)} if b else {}
-for k, want in (("siblings", "full_sibling"), ("parent_child", "parent_child")):
+for k, want in (("siblings", "full_sibling"), ("parent_child", "parent_child"), ("child_parent_no_ages", "parent_child")):
     p = odds(k); best = max(p, key=p.get) if p else "no matches"; check(f"{k}: simulation picks the right relationship", best == want, f"{best} {p.get(best, 0):.0f}%")
 
 if full:

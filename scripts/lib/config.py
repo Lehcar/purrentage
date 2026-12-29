@@ -26,12 +26,17 @@ if NAMES[0] == NAMES[1]:
     sys.exit("The two cats need different names.")
 GVCF = {c["name"]: c["gvcf"] for c in CATS}
 SEX = {c["name"]: c["sex"] for c in CATS}
-GAP = _c.get("age_gap_years", [0, 6])          # how many years younger cat 2 is than cat 1: [min, max]
+AGES = [c.get("age_years") for c in CATS]      # optional; null means unknown
+for c, a in zip(CATS, AGES):
+    if a is not None and (isinstance(a, bool) or not isinstance(a, (int, float)) or not 0 <= a <= 40):
+        sys.exit(f"\"age_years\" for {c['name']} must be a number from 0 to 40. Leave it out if you don't know.")
+# how many years younger cat 2 is than cat 1, as [min, max]; negative = older. Without both ages, allow up to 6 either way.
+GAP = [-6, 6] if None in AGES else [int(AGES[0] - AGES[1] + (.5 if AGES[0] >= AGES[1] else -.5))] * 2
 CHROMS = "A1 A2 A3 B1 B2 B3 B4 C1 C2 D1 D2 D3 D4 E1 E2 E3 F1 F2 X".split()
 
 if __name__ == "__main__":
     q = shlex.quote
-    print(f"ROOT={q(ROOT)} REF={q(REF)} OUT={q(OUT)} GAP_MIN={int(GAP[0])} GAP_MAX={int(GAP[1])}")
+    print(f"ROOT={q(ROOT)} REF={q(REF)} OUT={q(OUT)} GAP_MIN={GAP[0]} GAP_MAX={GAP[1]}")
     for i, c in enumerate(CATS, 1):
         print(f"CAT{i}={q(c['name'])} SEX{i}={c['sex']} GVCF{i}={q(c['gvcf'])}")
         print(f"FASTQ{i}=({' '.join(map(q, c['fastq_files']))})")
