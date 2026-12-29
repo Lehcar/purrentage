@@ -1,6 +1,6 @@
-# Cat DNA adventures
+# Purrentage
 
-Compare the whole-genome DNA of two cats on your own computer. These scripts help answer:
+*Parentage, but for cats.* Compare the whole-genome DNA of two cats on your own computer. These scripts help answer:
 
 - **Are they related, and how closely?** They also show how inbred each cat is.
 - **Do they carry any published disease variants?** This covers about 150 health variants, plus coat traits and predicted blood type.
