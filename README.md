@@ -102,3 +102,7 @@ Git ignores `dna/`, `cats.json`, `output/`, `results/` and common DNA file types
 - Published variants: [OMIA, Online Mendelian Inheritance in Animals](https://omia.org/)
 
 The scripts and reports were written with [Claude Code](https://claude.com/claude-code).
+
+## License
+
+The code is under the [MIT License](LICENSE). Data downloaded from UCSC and OMIA has its own terms.
