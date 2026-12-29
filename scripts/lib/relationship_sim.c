@@ -30,9 +30,10 @@ static inline uint64_t rn(void) { s ^= s << 13; s ^= s >> 7; s ^= s << 17; retur
 static inline double u(void) { return (rn() >> 11) / 9007199254740992.0; }
 static inline int ri(int n) { return (int)(u() * n); }
 
-/* The genome is cut into 5 Mb steps. Chromosome sizes in Mb. Recombination rates from Li et al. 2016, G3 6(6):1607-1616:
- * 5,857 cM (female) and 3,415 cM (male) over 2,330 Mb of autosomes; X outside the pseudoautosomal region 0.85 cM/Mb. */
+/* The genome is cut into 5 Mb steps. Chromosome sizes (Mb), then map lengths (cM, both sexes averaged) from Li et al. 2016,
+ * G3 6(6):1607-1616, Table 1; X is outside the pseudoautosomal region. Female and male maps differ: 5,857 and 3,415 cM. */
 static const int MB[19] = {242,171,143,208,155,150,145,223,161,118,90,97,97,63,64,45,72,86,131};
+static const double CM[19] = {414.6,315.8,275.5,305.4,267.2,278.0,276.0,424.1,244.0,231.5,208.5,199.6,216.5,204.9,159.6,126.9,158.3,157.1,109.0};
 #define FEMALE_MAP 5857.0
 #define MALE_MAP 3415.0
 enum { MAXC = 400, ML = 520, MALE = 0, FEMALE = 1 };
@@ -42,12 +43,13 @@ typedef struct { int dad, mom, sex, year, mt; uint8_t h[2][ML]; } Cat;
 static Cat c[MAXC];
 
 static void genome(void) {
+    double by_sex = 2 / (FEMALE_MAP + MALE_MAP);
     for (int k = 0; k < 19; k++) {
         if (k == 18) A0 = L;
         for (int j = 0; j < MB[k] / 5; j++, L++) {
             first[L] = j == 0;
             for (int sex = 0; sex < 2; sex++) {
-                double m = 5 * (k == 18 ? .85 : (sex == FEMALE ? FEMALE_MAP : MALE_MAP) / 2330) / 100;
+                double m = 5 * CM[k] / MB[k] / 100 * (k == 18 ? 1 : (sex == FEMALE ? FEMALE_MAP : MALE_MAP) * by_sex);
                 cross[sex][L] = .5 * (1 - exp(-2 * m));       /* Haldane */
             }
         }

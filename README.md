@@ -113,7 +113,7 @@ Git ignores `dna/`, `cats.json`, `output/`, `results/` and common DNA file types
 
 - Genome and gene positions: [UCSC Genome Browser](https://genome.ucsc.edu/) (felCat9, and Fca126 for variant positions)
 - Published variants: [OMIA, Online Mendelian Inheritance in Animals](https://omia.org/)
-- Domestic cat recombination rates (~1.9 cM/Mb sex-averaged, ~2.51 cM/Mb female, ~1.47 cM/Mb male, ~0.85 cM/Mb on X outside the pseudoautosomal region): Li et al. (2016), *A High-Resolution SNP Array-Based Linkage Map Anchors a New Domestic Cat Draft Genome Assembly and Provides Detailed Patterns of Recombination*, *G3: Genes|Genomes|Genetics* 6(6):1607–1616 ([doi:10.1534/g3.116.028746](https://doi.org/10.1534/g3.116.028746)), consistent with the earlier microsatellite map of Menotti-Raymond et al. (2009), *Genomics* (4,370 cM autosomal total).
+- Domestic cat recombination rates for each chromosome (~1.9 cM/Mb sex-averaged, ~2.51 cM/Mb female, ~1.47 cM/Mb male, ~0.85 cM/Mb on X outside the pseudoautosomal region): Li et al. (2016), *A High-Resolution SNP Array-Based Linkage Map Anchors a New Domestic Cat Draft Genome Assembly and Provides Detailed Patterns of Recombination*, *G3: Genes|Genomes|Genetics* 6(6):1607–1616 ([doi:10.1534/g3.116.028746](https://doi.org/10.1534/g3.116.028746)), consistent with the earlier microsatellite map of Menotti-Raymond et al. (2009), *Genomics* (4,370 cM autosomal total).
 
 The scripts and reports were written with [Claude Code](https://claude.com/claude-code).
 
