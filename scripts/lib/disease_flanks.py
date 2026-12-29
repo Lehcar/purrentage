@@ -37,6 +37,8 @@ if not ok:
     os.remove(O+"/flanks.fa.part")
     sys.exit("Could not download flanking sequences from UCSC; check network connection and retry.")
 os.replace(O+"/flanks.fa.part", O+"/flanks.fa")
+if ok < len(J):
+    print(f"WARNING: {len(J)-ok} of {len(J)} variants could not be downloaded and will be listed as not tested. To try again, delete {O} and rerun.", file=sys.stderr)
 with open(O+"/variants.json.part","w") as o: json.dump(V,o)
 os.replace(O+"/variants.json.part", O+"/variants.json")
 print(len(V),"variants;",len(J),"small enough to test;",ok,"fetched; without coordinates or too large:",[(v["id"],v["gene"],v["pheno"][:30]) for v in V if not v.get("ref")])
