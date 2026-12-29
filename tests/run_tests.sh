@@ -4,7 +4,7 @@
 #   tests/run_tests.sh         every step: needs the cat genome (downloaded on first use) and 8 GB of memory
 # Each run gets its own new folder, output/test-DATE-TIME, which you can delete afterwards.
 set -euo pipefail
-cd "$(dirname "$0")/.."; ROOT=$PWD; MODE=${1:-full}; S=$ROOT/claude-scripts
+cd "$(dirname "$0")/.."; ROOT=$PWD; MODE=${1:-full}; S=$ROOT/scripts
 [ "$MODE" = quick ] || [ "$MODE" = full ] || { echo "usage: tests/run_tests.sh [quick|full]" >&2; exit 2; }
 T=$ROOT/output/test-$(date +%Y%m%d-%H%M%S); mkdir -p "$ROOT/output"; mkdir "$T"
 export PYTHONDONTWRITEBYTECODE=1; LOG=$T/log.txt; : > "$LOG"
@@ -13,7 +13,7 @@ run() { local pair=$1 out=$2; shift 2; CATS_CONFIG=$T/$pair.json CATS_OUTPUT=$T/
 GENOME=()
 if [ "$MODE" = full ]; then
   echo '{"cats":[{"name":"a","sex":"F","gvcf":"-"},{"name":"b","sex":"M","gvcf":"-"}]}' > "$T/setup.json"
-  CATS_CONFIG=$T/setup.json CATS_OUTPUT=$T/setup bash -c 'source claude-scripts/lib/common.sh; annotation; genome'; GENOME=("$ROOT/reference/felCat9.fa")
+  CATS_CONFIG=$T/setup.json CATS_OUTPUT=$T/setup bash -c 'source scripts/lib/common.sh; annotation; genome'; GENOME=("$ROOT/reference/felCat9.fa")
 fi
 echo "Making the test cats..."; python3 tests/make_test_cats.py gvcf "$T" ${GENOME[@]+"${GENOME[@]}"}
 echo "Relatedness..."; for p in siblings parent_child unrelated; do run $p $p "$S/1_relatedness.sh"; done

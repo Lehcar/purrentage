@@ -62,17 +62,17 @@ Start with step 1. Steps 4 and 5 need its output; steps 2 and 3 can be run on th
 
 | Command | What it does | Time |
 |---|---|---|
-| `claude-scripts/1_relatedness.sh` | Measures shared DNA, inbreeding and overall similarity | About 3 minutes |
-| `claude-scripts/2_health.sh` | Checks published variants and about 70 heart and clotting genes | A few minutes, or 30 to 60 with raw reads |
-| `claude-scripts/3_mitochondria.sh` | Compares DNA inherited only from the mother | About 15 to 30 minutes |
-| `claude-scripts/4_simulate_relationship.sh` | Estimates the odds of each relationship in a small, inbred group | About 1 minute |
-| `claude-scripts/5_king.sh` | Cross-checks the relationship with [KING](https://www.kingrelatedness.com/) | A few minutes |
+| `scripts/1_relatedness.sh` | Measures shared DNA, inbreeding and overall similarity | About 3 minutes |
+| `scripts/2_health.sh` | Checks published variants and about 70 heart and clotting genes | A few minutes, or 30 to 60 with raw reads |
+| `scripts/3_mitochondria.sh` | Compares DNA inherited only from the mother | About 15 to 30 minutes |
+| `scripts/4_simulate_relationship.sh` | Estimates the odds of each relationship in a small, inbred group | About 1 minute |
+| `scripts/5_king.sh` | Cross-checks the relationship with [KING](https://www.kingrelatedness.com/) | A few minutes |
 
 Results are saved in `output/`. Clear that folder before switching to different cats, because steps 2 and 3 reuse the reads they have already extracted.
 
 **Options**
-- `RAW=0 claude-scripts/2_health.sh` skips the raw reads.
-- `SAME_MT=1 claude-scripts/4_simulate_relationship.sh` tells the simulation that step 3 found matching mitochondrial DNA.
+- `RAW=0 scripts/2_health.sh` skips the raw reads.
+- `SAME_MT=1 scripts/4_simulate_relationship.sh` tells the simulation that step 3 found matching mitochondrial DNA.
 
 ## Reading the results
 
@@ -104,7 +104,7 @@ Git ignores `dna/`, `cats.json`, `output/`, `results/` and common DNA file types
 
 | Folder | Contents |
 |---|---|
-| `claude-scripts/` | The five steps above, with their supporting code in `lib/` |
+| `scripts/` | The five steps above, with their supporting code in `lib/` |
 | `tests/` | The made-up cat family and the checks |
 | `results/` | Your own reports and saved output (ignored by git, so not included) |
 
