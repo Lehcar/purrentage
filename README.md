@@ -45,6 +45,17 @@ If your reads come as separate `_R1` and `_R2` files, interleave them first, for
    - `fastq` is optional.
    - `age_gap_years` is how many years younger the second cat is, as a range, so list the older cat first. Only step 4 uses it.
 
+## Check that it works
+
+The test makes a small, made-up cat family with known answers, runs the tool on it, and compares the results. It uses no real cat's DNA and doesn't touch your `cats.json`.
+
+```bash
+tests/run_tests.sh quick   # relatedness only, no downloads, about 1 minute
+tests/run_tests.sh         # every step, about 5 minutes
+```
+
+The first full run also downloads the cat genome (about 800 MB) and builds an index, so it takes longer. Look for `ALL CHECKS PASSED` at the end. Each run gets its own folder, `output/test-DATE-TIME`, which you can delete afterwards.
+
 ## Run
 
 Start with step 1. Steps 4 and 5 need its output; steps 2 and 3 can be run on their own.
@@ -94,6 +105,7 @@ Git ignores `dna/`, `cats.json`, `output/`, `results/` and common DNA file types
 | Folder | Contents |
 |---|---|
 | `claude-scripts/` | The five steps above, with their supporting code in `lib/` |
+| `tests/` | The made-up cat family and the checks |
 | `results/` | Your own reports and saved output (ignored by git, so not included) |
 
 ## Sources

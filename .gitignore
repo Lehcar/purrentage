@@ -1,6 +1,4 @@
 # Raw and processed DNA: never commit
-/venusdemeow/
-/marsthedestroyero/
 /dna/
 *.fastq
 *.fastq.gz

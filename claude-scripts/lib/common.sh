@@ -19,5 +19,5 @@ genome() { fetch https://hgdownload.soe.ucsc.edu/goldenPath/felCat9/bigZips/felC
   [ -s "$REF/felCat9.fa" ] || { gzip -dc "$REF/felCat9.fa.gz" > "$REF/felCat9.fa.part" && mv "$REF/felCat9.fa.part" "$REF/felCat9.fa"; }
   [ -s "$REF/felCat9.fa.fai" ] || samtools faidx "$REF/felCat9.fa"; }
 # fish CAT_NUMBER TARGETS OUTPUT: keep read pairs resembling the targets, from all of a cat's FASTQs
-fish() { local v="FASTQ$1[@]" f; for f in "${!v}"; do gzip -dc "$f" | "$OUT/fish_reads" "$2"; done > "$3.part" && mv "$3.part" "$3"; }
+fish() { local v="FASTQ$1[@]" f; for f in "${!v}"; do gzip -dc "$f" | "$OUT/fish_reads" "$2" || { echo "Problem reading $f" >&2; return 1; }; done > "$3.part" && mv "$3.part" "$3"; }
 both() { "$@" 1 & local a=$!; "$@" 2 & local b=$!; wait $a; wait $b; }   # run "cmd 1" and "cmd 2" together
