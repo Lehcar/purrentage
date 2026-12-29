@@ -50,7 +50,7 @@ If your reads come as separate `_R1` and `_R2` files, interleave them first, for
 The test makes a small, made-up cat family with known answers, runs the tool on it, and compares the results. It uses no real cat's DNA and doesn't touch your `cats.json`.
 
 ```bash
-tests/run_tests.sh quick   # relatedness only, no downloads, 1 to 2 minutes
+tests/run_tests.sh quick   # relatedness only, no downloads, about 2 minutes
 tests/run_tests.sh         # every step, about 5 minutes
 ```
 

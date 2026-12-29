@@ -1,6 +1,6 @@
 #!/bin/bash
 # Check the tool on a made-up cat family with known answers. Uses no real cat's DNA and never touches your cats.json.
-#   tests/run_tests.sh quick   relatedness steps only: no downloads, 1 to 2 minutes
+#   tests/run_tests.sh quick   relatedness steps only: no downloads, about 2 minutes
 #   tests/run_tests.sh         every step: needs the cat genome (downloaded on first use) and 8 GB of memory
 # Each run gets its own new folder, output/test-DATE-TIME, which you can delete afterwards.
 set -euo pipefail
@@ -19,6 +19,7 @@ echo "Making the test cats..."; python3 tests/make_test_cats.py gvcf "$T" ${GENO
 echo "Settings..."; python3 tests/check_settings.py
 echo "Relatedness..."; for p in siblings parent_child child_parent_no_ages unrelated; do run $p $p "$S/1_relatedness.sh"; done
 echo "Simulations..."; for p in siblings parent_child child_parent_no_ages; do SECS=15 run $p $p "$S/4_simulate_relationship.sh"; done
+echo "Simulations with known answers..."; mkdir "$T/known"; ok=1; python3 tests/check_simulation.py "$T/siblings/relationship_sim" "$T/known" || ok=0
 if [ "$MODE" = full ]; then
   echo "Health, gVCFs only..."; RAW=0 run siblings siblings_gvcf "$S/2_health.sh"
   echo "Making raw reads..."; python3 tests/make_test_cats.py reads "$T" "${GENOME[0]}" reference/panel/targets.fa
@@ -28,4 +29,5 @@ if [ "$MODE" = full ]; then
   if command -v king > /dev/null; then for p in siblings parent_child; do run $p $p "$S/5_king.sh" & pids+=($!); done; fi
   for p in "${pids[@]}"; do wait "$p"; done
 fi
-echo; python3 tests/check_results.py "$T" "$MODE" "$ROOT/reference"
+echo; python3 tests/check_results.py "$T" "$MODE" "$ROOT/reference" || ok=0
+[ "$ok" = 1 ] || { echo "SOME CHECKS FAILED"; exit 1; }

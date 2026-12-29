@@ -1,11 +1,17 @@
-/* Simulate small closed cat colonies and ask: among pairs of cats whose DNA sharing
- * resembles the two real cats, what is the true relationship?
- * (approximate Bayesian computation; answers depend on the colony assumptions)
- * Usage: relationship_sim OBSERVED SEX1 SEX2 SEED SECONDS MINGAP MAXGAP MODE [SAME_MT]
- * OBSERVED = observed.txt from sharing_states.py; SEX = F or M; GAP = years cat 2 is younger than cat 1 (negative = older)
- * MODE 0 = random fathers, 1 = new dominant male each year, 2 = dominant male until he dies
- * SAME_MT 1 = keep only pairs with matching mitochondrial DNA
- * Prints one line per reasonably close pair: distance relationship
+/* Simulate small cat colonies and ask: among pairs of cats whose DNA sharing resembles
+ * the two real cats, what is the true relationship? (approximate Bayesian computation;
+ * the answers depend on the assumptions about how the colony bred)
+ *
+ * Usage: relationship_sim TARGETS SEX1 SEX2 SEED SECONDS MINGAP MAXGAP MODE [SAME_MT]
+ *        relationship_sim sample:N ...same...     prints N random pairs with their true relationship, for testing
+ * TARGETS   observed.txt from sharing_states.py: 12 window fractions, X match (-1 = none), 5 segment counts.
+ *           May hold several lines; each is then compared separately.
+ * SEX       F or M.  GAP = years cat 2 is younger than cat 1 (negative = older)
+ * MODE      0 random fathers; 1 new dominant male each year; 2 dominant male until he dies
+ * SAME_MT   1 = keep only pairs with matching mitochondrial DNA
+ *
+ * Output: "PAIR target distance relationship" for the closest pairs, "TOTAL relationship pairs" (before looking
+ * at any DNA) and "ELIGIBLE pairs" (after the mitochondrial filter).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,77 +19,186 @@
 #include <math.h>
 #include <time.h>
 #include <stdint.h>
-static uint64_t s; static inline uint64_t rn(void){s^=s<<13;s^=s>>7;s^=s<<17;return s*2685821657736338717ULL;}
-static inline double u(void){return (rn()>>11)/9007199254740992.0;} static inline int ri(int n){return (int)(u()*n);}
-/* 5 Mb loci; domestic cat recombination rates from Li et al. 2016 (G3 6(6):1607-1616, doi:10.1534/g3.116.028746):
- * autosomal maps 5,857 cM (female) and 3,415 cM (male) over 2,330 Mb (~2.51 and ~1.47 cM/Mb);
- * sex-averaged X outside PAR ~0.85 cM/Mb. Converted to per-interval crossover probability via Haldane's formula. */
-static const int MB[19]={242,171,143,208,155,150,145,223,161,118,90,97,97,63,64,45,72,86,131};
-enum{MAXC=400,ML=520}; static int L,A0,start[ML];
-static double RF_AUTO_F, RF_AUTO_M, RF_X_F;
-typedef struct{int dad,mom,sex,year,mt;uint8_t h[2][ML];}Cat; static Cat c[MAXC];
-static double haldane(double morgans){return 0.5*(1.0-exp(-2.0*morgans));}
-static void gamete(const Cat*p,uint8_t*o){int k=0;double r_auto=p->sex?RF_AUTO_F:RF_AUTO_M;for(int i=0;i<L;i++){
-  if(start[i])k=ri(2);else if(u()<(i>=A0?RF_X_F:r_auto))k^=1;
-  o[i]=p->h[k][i];} }
-static void born(int i,int d,int m,int y){Cat*x=&c[i];x->dad=d;x->mom=m;x->mt=c[m].mt;x->year=y;x->sex=ri(2);
- gamete(&c[m],x->h[0]);gamete(&c[d],x->h[1]);
- /* father's X (stored in h[0]) goes whole to daughters; sons have no second X */
- for(int l=A0;l<L;l++)x->h[1][l]=x->sex?c[d].h[0][l]:255;
+
+static uint64_t s;
+static inline uint64_t rn(void) { s ^= s << 13; s ^= s >> 7; s ^= s << 17; return s * 2685821657736338717ULL; }
+static inline double u(void) { return (rn() >> 11) / 9007199254740992.0; }
+static inline int ri(int n) { return (int)(u() * n); }
+
+/* The genome is cut into 5 Mb steps. Chromosome sizes in Mb. Recombination rates from Li et al. 2016, G3 6(6):1607-1616:
+ * 5,857 cM (female) and 3,415 cM (male) over 2,330 Mb of autosomes; X outside the pseudoautosomal region 0.85 cM/Mb. */
+static const int MB[19] = {242,171,143,208,155,150,145,223,161,118,90,97,97,63,64,45,72,86,131};
+#define FEMALE_MAP 5857.0
+#define MALE_MAP 3415.0
+enum { MAXC = 400, ML = 520, MALE = 0, FEMALE = 1 };
+static int L, A0, first[ML];                 /* loci, autosomal loci, 1 = first on its chromosome */
+static double cross[2][ML];                  /* chance of a switch before this locus, by sex of the parent */
+typedef struct { int dad, mom, sex, year, mt; uint8_t h[2][ML]; } Cat;
+static Cat c[MAXC];
+
+static void genome(void) {
+    for (int k = 0; k < 19; k++) {
+        if (k == 18) A0 = L;
+        for (int j = 0; j < MB[k] / 5; j++, L++) {
+            first[L] = j == 0;
+            for (int sex = 0; sex < 2; sex++) {
+                double m = 5 * (k == 18 ? .85 : (sex == FEMALE ? FEMALE_MAP : MALE_MAP) / 2330) / 100;
+                cross[sex][L] = .5 * (1 - exp(-2 * m));       /* Haldane */
+            }
+        }
+    }
 }
-static int full(int a,int b){return c[a].dad>=0&&c[a].dad==c[b].dad&&c[a].mom==c[b].mom;}
-static int half(int a,int b){return c[a].dad>=0&&c[b].dad>=0&&!full(a,b)&&(c[a].dad==c[b].dad||c[a].mom==c[b].mom);}
-static int is_gp(int gp,int gc){int m=c[gc].mom,d=c[gc].dad;return (m>=0&&(c[m].mom==gp||c[m].dad==gp))||(d>=0&&(c[d].mom==gp||c[d].dad==gp));}
-static const char*rel(int v,int m){
- if(c[m].mom==v||c[m].dad==v||c[v].mom==m||c[v].dad==m)return "parent_child";
- if(full(v,m))return "full_sibling";
- if(c[m].mom==c[v].mom)return "half_sibling_same_mother";
- if(c[m].dad==c[v].dad)return "half_sibling_same_father";
- if(is_gp(v,m)||is_gp(m,v))return "grandparent_grandchild";
- if(full(v,c[m].mom)||full(v,c[m].dad)||(c[v].dad>=0&&(full(m,c[v].mom)||full(m,c[v].dad))))return "full_aunt_uncle";
- if(half(v,c[m].mom)||half(v,c[m].dad)||half(m,c[v].mom)||half(m,c[v].dad))return "half_aunt_uncle";
- return "other_relative";}
-int main(int ac,char**av){
- if(ac<9){fprintf(stderr,"usage: see top of relationship_sim.c\n");return 2;}
- double O[2][2][3],OX,OS[5]={0};int has_segs=1;FILE*of=fopen(av[1],"r");if(!of){perror(av[1]);return 1;}
- for(int i=0;i<12;i++)if(fscanf(of,"%lf",&O[i/6][i/3%2][i%3])!=1){fprintf(stderr,"bad observed file\n");return 1;}
- if(fscanf(of,"%lf",&OX)!=1)OX=-1;
- for(int i=0;i<5;i++)if(fscanf(of,"%lf",&OS[i])!=1){has_segs=0;break;}
- fclose(of);
- int s1=av[2][0]=='F',s2=av[3][0]=='F';av+=3;ac-=3;
- s=atoll(av[1])*7919+12345;double T=atof(av[2]);int g0=atoi(av[3]),g1=atoi(av[4]),mode=atoi(av[5]),needmt=ac>6?atoi(av[6]):0;
- for(int k=0;k<19;k++){if(k==18)A0=L;for(int j=0;j<MB[k]/5;j++){start[L]=j==0;L++;}}
- RF_AUTO_F=haldane(5.0*(5857.0/2330.0)/100.0);
- RF_AUTO_M=haldane(5.0*(3415.0/2330.0)/100.0);
- RF_X_F=haldane(5.0*0.85/100.0);
- /* O = observed window fractions: [cat 1 inbred][cat 2 inbred][haplotypes shared] */
- for(int i=0;i<50;i++)rn(); time_t t0=time(0); long tot[8]={0};
- const char*N[8]={"parent_child","full_sibling","half_sibling_same_mother","half_sibling_same_father","grandparent_grandchild","full_aunt_uncle","half_aunt_uncle","other_relative"};
- while(time(0)-t0<T){
-  int nf=2+ri(4),n=0,yrs=6+ri(7),cap=6+ri(19); double surv=1+u()*3;
-  for(;n<nf;n++){c[n].dad=c[n].mom=-1-n;c[n].year=0;c[n].mt=ri(8); /* unrelated founders match by chance ~12% (Grahn 2011) */c[n].sex=n==0?0:n==1?1:ri(2);for(int l=0;l<L;l++){c[n].h[0][l]=2*n;c[n].h[1][l]=(l>=A0&&!c[n].sex)?255:2*n+1;}}
-  /* sex 1 = female */
-  int boss=-1; char alive[MAXC];memset(alive,1,sizeof alive);
-  for(int y=1;y<=yrs;y++){int M[MAXC],F[MAXC],nm=0,nfm=0,n0=n,pop=0;
-   for(int i=0;i<n0;i++){if(alive[i]&&(y-c[i].year>9||u()<.1))alive[i]=0;if(!alive[i])continue;pop++;if(y-c[i].year<1)continue;if(c[i].sex)F[nfm++]=i;else M[nm++]=i;}
-   if(!nm||!nfm)break; if(mode<2||boss<0||!alive[boss])boss=M[ri(nm)];
-   for(int f=0;f<nfm;f++){int d=mode?boss:M[ri(nm)];int k=(int)(surv+u());while(k-->0&&pop<cap&&n<MAXC){born(n++,d,F[f],y);pop++;}}
-  }
-  for(int v=0;v<n;v++)if(c[v].sex==s1&&c[v].dad>=0)for(int m=0;m<n;m++){int g=c[m].year-c[v].year;if(c[m].sex!=s2||c[m].dad<0||g<g0||g>g1||m==v)continue;
-   const char*r=rel(v,m);for(int k=0;k<8;k++)if(r==N[k]||!strcmp(r,N[k]))tot[k]++;
-   int q[2][2][3]={{{0}}},seg[5]={0},psh0=0,pshp=0,psh2=0,pr1=0,pr2=0;
-   for(int l=0;l<A0;l++){if(start[l])psh0=pshp=psh2=pr1=pr2=0;
-    int a=c[v].h[0][l],b=c[v].h[1][l],x=c[m].h[0][l],z=c[m].h[1][l],iv=a==b,im=x==z,sh;
-    if(iv&&im)sh=a==x?2:0;else if(iv)sh=(a==x||a==z);else if(im)sh=(a==x||b==x);else sh=(a==x||a==z)+(b==x||b==z);
-    q[iv][im][sh]++;
-    int sh0=(sh==0),shp=(sh>0),sh2=(sh==2);
-    if(sh0&&!psh0)seg[0]++;if(shp&&!pshp)seg[1]++;if(sh2&&!psh2)seg[2]++;
-    if(iv&&!pr1)seg[3]++;if(im&&!pr2)seg[4]++;
-    psh0=sh0;pshp=shp;psh2=sh2;pr1=iv;pr2=im;}
-   double D=0;for(int i=0;i<2;i++)for(int j=0;j<2;j++)for(int k=0;k<3;k++){double e=q[i][j][k]/(double)A0-O[i][j][k];D+=e*e;}
-   if(has_segs)for(int k=0;k<5;k++){double e=(seg[k]-OS[k])/100.0;D+=0.5*e*e;}
-   if(s1!=s2&&OX>=0){int f=s1?v:m,b=s1?m:v,xs=0;for(int l=A0;l<L;l++)xs+=c[b].h[0][l]==c[f].h[0][l]||c[b].h[0][l]==c[f].h[1][l];
-   double e=xs/(double)(L-A0)-OX; D+=.05*e*e;} /* X is one chromosome, so noisy: low weight */
-   D=sqrt(D); if(D<.2&&(!needmt||c[v].mt==c[m].mt))printf("%.4f %s\n",D,r);}
- }
- for(int k=0;k<8;k++)printf("TOTAL %s %ld\n",N[k],tot[k]);}
+static void gamete(const Cat *p, uint8_t *o) {
+    int k = 0;
+    for (int i = 0; i < L; i++) {
+        if (first[i]) k = ri(2); else if (u() < cross[p->sex][i]) k ^= 1;
+        o[i] = p->h[k][i];
+    }
+}
+static void born(int i, int d, int m, int y) {
+    Cat *x = &c[i]; x->dad = d; x->mom = m; x->mt = c[m].mt; x->year = y; x->sex = ri(2);
+    gamete(&c[m], x->h[0]); gamete(&c[d], x->h[1]);
+    /* a father's X (kept in h[0]) goes whole to daughters; sons have no second X */
+    for (int l = A0; l < L; l++) x->h[1][l] = x->sex == FEMALE ? c[d].h[0][l] : 255;
+}
+static void unrelated(int i, int sex, int year) {
+    c[i].dad = c[i].mom = -1 - i; c[i].year = year; c[i].sex = sex;
+    c[i].mt = ri(8);      /* unrelated founders match by chance about 12% of the time (Grahn 2011) */
+    for (int l = 0; l < L; l++) { c[i].h[0][l] = 2 * i % 254; c[i].h[1][l] = l >= A0 && sex == MALE ? 255 : (2 * i + 1) % 254; }
+}
+
+enum { PC, FS, HSM, HSF, GP, FAU, HAU, OTHER, NREL };
+static const char *NAME[NREL] = {"parent_child","full_sibling","half_sibling_same_mother","half_sibling_same_father",
+                                 "grandparent_grandchild","full_aunt_uncle","half_aunt_uncle","other_relative"};
+static int full(int a, int b) { return c[a].dad >= 0 && c[a].dad == c[b].dad && c[a].mom == c[b].mom; }
+static int half(int a, int b) { return c[a].dad >= 0 && c[b].dad >= 0 && !full(a, b) && (c[a].dad == c[b].dad || c[a].mom == c[b].mom); }
+static int child(int k, int p) { return c[k].mom == p || c[k].dad == p; }
+static int grandchild(int k, int g) { return (c[k].mom >= 0 && child(c[k].mom, g)) || (c[k].dad >= 0 && child(c[k].dad, g)); }
+static int rel(int a, int b) {
+    if (child(a, b) || child(b, a)) return PC;
+    if (full(a, b)) return FS;
+    if (c[a].mom == c[b].mom) return HSM;
+    if (c[a].dad == c[b].dad) return HSF;
+    if (grandchild(a, b) || grandchild(b, a)) return GP;
+    if (full(a, c[b].mom) || full(a, c[b].dad) || full(b, c[a].mom) || full(b, c[a].dad)) return FAU;
+    if (half(a, c[b].mom) || half(a, c[b].dad) || half(b, c[a].mom) || half(b, c[a].dad)) return HAU;
+    return OTHER;
+}
+
+enum { NS = 18 };                            /* 12 fractions, X match, 5 segment counts */
+static void measure(int v, int m, int s1, int s2, double *o) {
+    int q[12] = {0}, seg[5] = {0}, was[5] = {0};
+    for (int l = 0; l < A0; l++) {
+        if (first[l]) memset(was, 0, sizeof was);
+        int a = c[v].h[0][l], b = c[v].h[1][l], x = c[m].h[0][l], z = c[m].h[1][l], iv = a == b, im = x == z, sh;
+        if (iv && im) sh = a == x ? 2 : 0;
+        else if (iv) sh = a == x || a == z;
+        else if (im) sh = a == x || b == x;
+        else sh = (a == x || a == z) + (b == x || b == z);
+        q[iv * 6 + im * 3 + sh]++;
+        int now[5] = {sh == 0, sh > 0, sh == 2, iv, im};
+        for (int k = 0; k < 5; k++) { seg[k] += now[k] && !was[k]; was[k] = now[k]; }
+    }
+    for (int k = 0; k < 12; k++) o[k] = q[k] / (double)A0;
+    o[12] = -1;
+    if (s1 != s2) {
+        int f = s1 == FEMALE ? v : m, b = f == v ? m : v, xs = 0;
+        for (int l = A0; l < L; l++) xs += c[b].h[0][l] == c[f].h[0][l] || c[b].h[0][l] == c[f].h[1][l];
+        o[12] = xs / (double)(L - A0);
+    }
+    for (int k = 0; k < 5; k++) o[13 + k] = seg[k];
+}
+/* Hellinger distance on the 12 fractions, so rare but telling patterns count as well as common ones, plus the square roots
+ * of the segment counts and the X match (one chromosome, so noisy: low weight). Weights were chosen by how often known
+ * simulated pairs were classified correctly; see tests/check_simulation.py. */
+static double distance(const double *a, const double *b) {
+    double d = 0;
+    for (int k = 0; k < 12; k++) { double e = sqrt(a[k]) - sqrt(b[k]); d += .5 * e * e; }
+    if (b[13] >= 0) for (int k = 13; k < 18; k++) { double e = sqrt(a[k]) - sqrt(b[k]); d += .01 * e * e; }
+    if (b[12] >= 0) d += .02 * (a[12] - b[12]) * (a[12] - b[12]);
+    return sqrt(d);
+}
+
+/* keep the closest pairs for each target: a heap with the farthest on top */
+typedef struct { float d; int r; } Hit;
+static void keep(Hit *h, int *n, int cap, float d, int r) {
+    int i;
+    if (*n < cap) {
+        for (i = (*n)++; i && h[(i - 1) / 2].d < d; i = (i - 1) / 2) h[i] = h[(i - 1) / 2];
+    } else {
+        if (d >= h[0].d) return;
+        for (i = 0;;) {
+            int k = 2 * i + 1;
+            if (k >= cap) break;
+            if (k + 1 < cap && h[k + 1].d > h[k].d) k++;
+            if (h[k].d <= d) break;
+            h[i] = h[k]; i = k;
+        }
+    }
+    h[i] = (Hit){d, r};
+}
+
+int main(int ac, char **av) {
+    if (ac < 9) { fprintf(stderr, "usage: see top of relationship_sim.c\n"); return 2; }
+    int sample = strncmp(av[1], "sample:", 7) ? 0 : atoi(av[1] + 7), nt = 0;
+    double (*T)[NS] = NULL;
+    if (!sample) {
+        FILE *f = fopen(av[1], "r"); char *line = NULL; size_t cap = 0;
+        if (!f) { perror(av[1]); return 1; }
+        while (getline(&line, &cap, f) > 0) {
+            T = realloc(T, (nt + 1) * sizeof *T); char *p = line, *e; int k = 0;
+            for (; k < NS; k++, p = e) { T[nt][k] = strtod(p, &e); if (e == p) break; }
+            if (k < 12) { fprintf(stderr, "bad observed file\n"); return 1; }
+            if (k < 13) T[nt][12] = -1;
+            if (k < NS) T[nt][13] = -1;             /* no segment counts */
+            nt++;
+        }
+        if (!nt) { fprintf(stderr, "empty observed file\n"); return 1; }
+    }
+    int s1 = av[2][0] == 'F', s2 = av[3][0] == 'F', g0 = atoi(av[6]), g1 = atoi(av[7]), mode = atoi(av[8]);
+    int same_mt = ac > 9 ? atoi(av[9]) : 0; double secs = atof(av[5]);
+    s = atoll(av[4]) * 7919 + 12345; for (int i = 0; i < 50; i++) rn();
+    genome();
+    int cap = nt ? 60000 / nt : 1; if (cap < 3000) cap = 3000;
+    Hit *hits = malloc(sizeof(Hit) * cap * (nt ? nt : 1)); int *nh = calloc(nt + 1, sizeof(int));
+    long tot[NREL] = {0}, eligible = 0; int printed = 0; time_t t0 = time(0);
+    while (sample ? printed < sample : time(0) - t0 < secs) {
+        int nf = 2 + ri(4), n = 0, yrs = 6 + ri(7), room = 6 + ri(19), boss = -1; double litter = 1 + u() * 3;
+        char alive[MAXC]; memset(alive, 1, sizeof alive);
+        for (; n < nf; n++) unrelated(n, n < 2 ? n : ri(2), 0);
+        for (int y = 1; y <= yrs; y++) {
+            int M[MAXC], F[MAXC], nm = 0, nfm = 0, pop = 0;
+            for (int i = 0, n0 = n; i < n0; i++) {
+                if (alive[i] && (y - c[i].year > 9 || u() < .1)) alive[i] = 0;
+                if (!alive[i]) continue;
+                pop++; if (y - c[i].year < 1) continue;
+                if (c[i].sex == FEMALE) F[nfm++] = i; else M[nm++] = i;
+            }
+            if (!nm || !nfm) break;
+            if (mode != 2 || boss < 0 || !alive[boss]) boss = M[ri(nm)];
+            for (int f = 0; f < nfm; f++) {
+                int d = mode ? boss : M[ri(nm)];
+                for (int k = (int)(litter + u()); k > 0 && pop < room && n < MAXC - 1; k--, pop++) born(n++, d, F[f], y);
+            }
+        }
+        for (int v = 0; v < n; v++) {
+            if (c[v].sex != s1 || c[v].dad < 0) continue;
+            for (int m = 0; m < n; m++) {
+                int g = c[m].year - c[v].year;
+                if (m == v || c[m].sex != s2 || c[m].dad < 0 || g < g0 || g > g1) continue;
+                if (sample && u() > .002) continue;
+                int r = rel(v, m); double o[NS];
+                tot[r]++;
+                if (same_mt && c[v].mt != c[m].mt) continue;
+                eligible++; measure(v, m, s1, s2, o);
+                if (sample) {
+                    if (printed++ < sample) { printf("%s", NAME[r]); for (int k = 0; k < NS; k++) printf(" %.4f", o[k]); puts(""); }
+                } else for (int t = 0; t < nt; t++) keep(hits + (long)t * cap, &nh[t], cap, distance(o, T[t]), r);
+            }
+        }
+    }
+    if (sample) return 0;
+    for (int t = 0; t < nt; t++) for (int i = 0; i < nh[t]; i++) printf("PAIR %d %.5f %s\n", t, hits[(long)t * cap + i].d, NAME[hits[(long)t * cap + i].r]);
+    for (int k = 0; k < NREL; k++) printf("TOTAL %s %ld\n", NAME[k], tot[k]);
+    printf("ELIGIBLE %ld\n", eligible);
+}
