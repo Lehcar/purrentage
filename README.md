@@ -131,6 +131,12 @@ Results are saved in `output/`. Clear that folder before switching to different 
 - `SAME_MT=1 scripts/4_simulate_relationship.sh` tells the simulation that step 3 found matching mitochondrial DNA.
 - `MT_MATCH=0.12` changes the chance that two unrelated cats match. The default, 0.012, comes from comparing 133 complete cat mitochondrial genomes in GenBank. Use a higher value if your cats come from an area or breed where one maternal line is common.
 
+### Run it with Claude
+
+This repo includes a skill that teaches [Claude Code](https://claude.com/claude-code) how to run the tool and explain the results. Open Claude Code in the project folder and ask, for example, "Are my two cats related?", or type `/purrentage`.
+
+The scripts still run on your computer, but Claude reads the results to explain them, so whatever it reads is sent to Anthropic.
+
 ## Reading the results
 
 **Relatedness (`sharing.txt`).** "Share none" is the part of the genome where the cats have no inherited copy in common. When the parents aren't related, expect roughly:
@@ -179,7 +185,7 @@ It works better with more information: add both cats' ages to `cats.json` if you
 
 ## Privacy
 
-Your cats' DNA stays on your computer. Step 2 downloads the cat genome, gene positions and published variant lists; steps 3 and 6 download genomes if they aren't there yet. None of them uploads your data.
+Your cats' DNA stays on your computer. Step 2 downloads the cat genome, gene positions and published variant lists; steps 3 and 6 download genomes if they aren't there yet. None of them uploads your data. If you [use Claude](#run-it-with-claude), the results it reads are sent to Anthropic.
 
 Git ignores `dna/`, `cats.json`, `output/`, `results/` and common DNA file types. Use `results/` for reports or saved output you want to keep private.
 
@@ -191,6 +197,7 @@ Git ignores `dna/`, `cats.json`, `output/`, `results/` and common DNA file types
 | `tests/` | The made-up cats and the checks |
 | `Dockerfile`, `compose.yaml` | The Docker setup |
 | `results/` | Your own reports and saved output (ignored by git, so not included) |
+| `.claude/skills/purrentage/` | Instructions for Claude Code |
 | `docs/` | [How the simulation works](docs/simulation.md) |
 
 ## Sources
