@@ -4,7 +4,7 @@ import glob, json, os, re, shlex, sys
 
 LIB = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(LIB))
-REF = os.path.join(ROOT, "reference")
+REF = os.path.abspath(os.environ.get("CATS_REFERENCE", os.path.join(ROOT, "reference")))
 OUT = os.path.abspath(os.environ.get("CATS_OUTPUT", os.path.join(ROOT, "output")))
 _path = os.environ.get("CATS_CONFIG", os.path.join(ROOT, "cats.json"))
 try:
@@ -21,6 +21,8 @@ for c in CATS:
         sys.exit(f"Set \"sex\" to \"F\" or \"M\" for {c['name']}.")
     c["gvcf"] = os.path.join(ROOT, c["gvcf"])
     c["fastq_files"] = sorted(glob.glob(os.path.join(ROOT, c["fastq"]))) if c.get("fastq") else []
+    # reads aligned to the standard genome (Fca126), for step 6; by default looked for next to the gVCF
+    c["aligned"] = os.path.join(ROOT, c.get("aligned") or re.sub(r"(\.g)?(\.?vcf)?(\.gz)?$", "", c["gvcf"]) + ".fca126.bam")
 NAMES = [c["name"] for c in CATS]
 if NAMES[0] == NAMES[1]:
     sys.exit("The two cats need different names.")
@@ -38,5 +40,5 @@ if __name__ == "__main__":
     q = shlex.quote
     print(f"ROOT={q(ROOT)} REF={q(REF)} OUT={q(OUT)} GAP_MIN={GAP[0]} GAP_MAX={GAP[1]}")
     for i, c in enumerate(CATS, 1):
-        print(f"CAT{i}={q(c['name'])} SEX{i}={c['sex']} GVCF{i}={q(c['gvcf'])}")
+        print(f"CAT{i}={q(c['name'])} SEX{i}={c['sex']} GVCF{i}={q(c['gvcf'])} ALIGNED{i}={q(c['aligned'])}")
         print(f"FASTQ{i}=({' '.join(map(q, c['fastq_files']))})")

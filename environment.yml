@@ -10,3 +10,5 @@ dependencies:
   - samtools
   - minimap2
   - king        # only for 5_king.sh
+  - bcftools    # only for 6_compare_to_standard.sh
+  - strobealign>=0.20   # only for align_reads.sh

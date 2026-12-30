@@ -1,0 +1,7 @@
+services:
+  purrentage:
+    build: .
+    image: purrentage
+    init: true
+    volumes:
+      - .:/app      # shares this folder, including dna/, reference/, output/ and cats.json

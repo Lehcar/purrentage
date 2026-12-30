@@ -34,3 +34,7 @@ __pycache__/
 # Your own reports and saved results
 /results/
 /analysis/
+
+# Aligned read indexes
+*.csi
+*.sam

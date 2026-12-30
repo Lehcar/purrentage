@@ -1,0 +1,10 @@
+# Send only the code to Docker. DNA, reports and settings must never end up in an image.
+*
+!environment.yml
+!cats.example.json
+!LICENSE
+!README.md
+!scripts
+!tests
+**/__pycache__
+**/.DS_Store
