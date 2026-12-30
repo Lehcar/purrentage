@@ -14,18 +14,22 @@ header{grid-column:1/-1;padding:16px 20px 4px;display:flex;flex-wrap:wrap;gap:4p
 h1{font-size:26px;line-height:1.1;margin:0}header p{margin:0;color:var(--soft)}
 form{grid-column:1/-1;padding:10px 20px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:end;border-bottom:1px solid var(--line)}
 label{display:grid;gap:3px;font-size:13px;color:var(--soft)}
-button,select{font:inherit;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;max-width:100%}
+button,select,input[type=number]{font:inherit;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;max-width:100%}
 #play{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:104px;font-weight:600}
 button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--m);outline-offset:2px}
-.time{flex:1 1 200px}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--m)}
+.time{flex:1 1 200px}#years{width:112px;cursor:text}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--m)}
 #tree{overflow:auto}#tree svg{display:block}
 aside{border-left:1px solid var(--line);padding:16px 20px;overflow:auto}
 h2{font-size:18px;margin:0 0 6px}aside p{margin:0 0 12px}.soft{color:var(--soft);font-size:14px}
-.fig{display:flex;gap:18px;margin:0 0 14px}.fig div{font-size:13px;color:var(--soft)}.fig b{display:block;font-size:26px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+.fig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px}.fig div{font-size:13px;color:var(--soft)}.fig b{display:block;font-size:26px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
 .key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}.key svg{vertical-align:-6px;margin-right:4px}
 svg text{fill:var(--soft);font:13px system-ui,sans-serif}.cat{cursor:pointer}.cat text{fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 .F{--c:var(--f)}.M{--c:var(--m)}.head{fill:var(--c);stroke:var(--c);stroke-width:2;stroke-linejoin:round}.gone .head{fill:var(--bg)}.gone text{fill:var(--soft)}
 .dim{opacity:.22}.picked .ring{fill:var(--pick)}.ring{fill:transparent}.link{fill:none;stroke-width:1.5;opacity:.38}.link.on{stroke-width:3;opacity:1}.link.dim{opacity:.08}
+.ring.again{fill:var(--pick)}.again~text,.cat .again~.pc{fill:var(--ink);stroke:none}.cat .pc{fill:var(--soft)}h3{font-size:15px;margin:0 0 4px}section{margin:0 0 18px}#chart{display:block;width:100%;height:130px}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) 2ch;gap:3px 8px;align-items:center;font-size:14px;margin:0}.bars i{display:block;height:12px;background:var(--m);border-radius:2px}.bars b{text-align:right;font-variant-numeric:tabular-nums}
+#bar{position:sticky;left:0;top:0;padding:10px 14px;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-bottom:1px solid var(--line);z-index:1}#bar[hidden]{display:none}#bar b{font-size:18px}[hidden]{display:none!important}
+.plus{cursor:pointer}.plus rect{fill:transparent}.plus circle{fill:var(--field);stroke:var(--soft);stroke-width:1.5}.plus path{stroke:var(--ink);stroke-width:2}.plus:hover circle{fill:var(--line)}
 .new{animation:pop .35s ease-out}@keyframes pop{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.new{animation:none}}
 @media(max-width:760px){body{grid-template:auto auto minmax(300px,1fr) auto / minmax(0,1fr);height:auto;min-height:100%}#tree{max-height:70vh}aside{border-left:0;border-top:1px solid var(--line)}}
@@ -34,36 +38,44 @@ svg text{fill:var(--soft);font:13px system-ui,sans-serif}.cat{cursor:pointer}.ca
 <body>
 <header><h1>Cat colony family tree</h1><p>A made-up colony, bred by the same rules as step 4's simulation</p></header>
 <form id="controls">
-  <button type="button" id="play" aria-keyshortcuts="Space">Pause</button>
+  <button type="button" id="play" aria-keyshortcuts="Space">Start</button>
   <button type="button" id="back" aria-label="Back one event">Back</button>
   <button type="button" id="step">Step</button>
   <label class="time" for="time"><span id="when">Year 0</span><input type="range" id="time" min="0" value="0"></label>
   <label for="speed">Speed<select id="speed"><option value="1400">Slow</option><option value="700" selected>Normal</option><option value="200">Fast</option></select></label>
   <label for="mode">How they breed<select id="mode"></select></label>
+  <label for="years">Years to run<input type="number" id="years" min="1" max="50" step="1" inputmode="numeric" placeholder="6 to 20" title="1 to 50. Leave empty for a random 6 to 20."></label>
   <button type="button" id="fresh">New colony</button>
 </form>
-<div id="tree" tabindex="0" aria-label="Family tree, oldest cats at the top"></div>
+<div id="tree" tabindex="0" aria-label="Family tree, oldest cats at the top"><div id="bar" hidden><button type="button" id="colony">Whole colony</button><b id="who"></b><button type="button" id="all">Show all generations</button><button type="button" id="fewer">Show fewer</button></div><div id="draw"></div></div>
 <aside>
-  <div class="fig"><div><b id="alive"></b>cats alive</div><div><b id="total"></b>cats so far</div><div><b id="mean"></b>average inbreeding</div></div>
   <p id="news" aria-live="off"></p>
-  <h2 id="ptitle"></h2><div id="picked"></div>
+  <section id="details"><h2 id="ptitle"></h2><div id="picked"></div></section>
+  <section><h2>Inbreeding in the colony</h2>
+    <div class="fig"><div><b id="mean"></b>average</div><div><b id="most"></b><span id="mostwho">highest</span></div><div><b id="high"></b>at 25% or more</div></div>
+    <h3>Average by year</h3><svg id="chart" role="img" aria-label="Average inbreeding of the living cats, by year"></svg>
+    <h3>Living cats by inbreeding</h3><div class="bars" id="bars"></div>
+    <p class="soft"><span id="alive"></span> alive, <span id="total"></span> born or joined so far. These figures count living cats only.</p></section>
+  <section><h2>Kittens born each year</h2><div class="bars" id="born"></div><p class="soft" id="bornsum"></p></section>
   <p class="key"><span id="kf"></span><span id="km"></span><span id="kd"></span></p>
-  <p class="soft">Lines run from each parent to a litter: orange from the mother, teal from the father. Inbreeding is what the family tree predicts; a brother and sister's kitten is 25%. Press Space to pause or play.</p>
+  <p class="soft">Lines run from each parent to a litter: orange from the mother, teal from the father. Inbreeding is what the family tree predicts; a brother and sister's kitten is 25%. A kitten of half siblings is 12.5%, if the family was not already inbred. Press Space to start, pause or play.</p>
 </aside>
-<script src="colony.js"></script>
+<noscript>This page needs JavaScript. Turn it on in your browser and reload.</noscript>
+<script src="colony.js" onerror="document.getElementById('news').textContent = 'The page could not load colony.js. Keep index.html and colony.js together in the same folder, then reload.'"></script>
 <script>
 {
 const $ = id => document.getElementById(id), COL = 46, ROW = 96, LEFT = 74, HEAD = "M-12-13L-5-8Q0-9 5-8L12-13L13 1Q12 12 0 12Q-12 12-13 1Z";
-const pct = x => (100 * x).toFixed(x && x < .1 ? 1 : 0) + "%", name = i => colony.cats[i].sex + (i + 1), many = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-let colony, pos, at = 0, playing = true, timer, picked = [];
+const pct = x => +(100 * x).toFixed(1) + "%", F = i => Colony.inbreeding(colony, i), name = i => colony.cats[i].sex + (i + 1), many = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+let colony, pos, at = 0, playing = false, started = false, timer, picked = [], solo = null;      // picked: cats being compared; solo: the cat whose own tree is open; started: Start has been pressed
+let open = new Set(), all = 0;               // branches of that tree opened past the usual depth, as paths such as "MFMM" (father, his mother, ...)
 
-/* each cat sits in the row for the year it was born, as near its parents as the row allows; unrelated cats sit where they joined */
+/* each cat sits in the row for the year it was born, as near its parents as the row allows (a newcomer too, so it is above its kittens) */
 function layout() {
   pos = []; const rows = new Map();
-  for (const e of colony.events) if (e.cats.length) { if (!rows.has(e.year)) rows.set(e.year, []); rows.get(e.year).push(e); }
+  for (const e of colony.events) if (e.cats.length) { const y = Math.max(0, colony.cats[e.cats[0]].born); if (!rows.has(y)) rows.set(y, []); rows.get(y).push(e); }
   const most = Math.max(...[...rows.values()].map(r => r.reduce((n, e) => n + e.cats.length + .5, 0)));
-  const wide = Math.max(most * COL, $("tree").clientWidth - LEFT - 20);
-  for (const [y, r] of rows) {
+  const wide = Math.max(most * COL, $("tree").clientWidth - LEFT - 36);
+  for (const [y, r] of [...rows].sort((a, b) => a[0] - b[0])) {
     const want = e => e.type === "litter" ? (pos[e.dad].x + pos[e.mom].x) / 2 : wide / 2;
     const items = r.map(e => ({ e, w: e.cats.length * COL + COL / 2, want: want(e) })).sort((a, b) => a.want - b.want);
     let x = 0; for (const i of items) { i.x = Math.max(x, i.want - i.w / 2); x = i.x + i.w; }
@@ -75,59 +87,148 @@ function layout() {
 const family = i => { const s = new Set([i]), up = k => { const c = colony.cats[k]; for (const p of [c.dad, c.mom]) if (p !== null && !s.has(p)) { s.add(p); up(p); } }; up(i);
   const down = new Set([i]); for (const c of colony.cats) if (down.has(c.dad) || down.has(c.mom)) { down.add(c.id); s.add(c.id); } return s; };
 
+const cat = (i, x, y, gone, cls = "", again = 0) => { const c = colony.cats[i];
+  return `<g class="cat ${c.sex} ${gone ? "gone" : ""} ${cls}" data-i="${i}" tabindex="0" role="button" aria-label="${name(i)}, ${c.sex === "F" ? "female" : "male"}, ${pct(F(i))} inbred${gone ? ", died" : ""}${again ? ", appears more than once" : ""}" transform="translate(${x} ${y})"><rect class="ring ${again ? "again" : ""}" x="-22" y="-19" width="44" height="64" rx="8"/><path class="head" d="${HEAD}"/><text y="27">${name(i)}</text><text class="pc" y="41">${pct(F(i))}</text></g>`; };
+
+/* One cat's own tree: ancestors above (father left, mother right, 4 generations unless opened further), kittens below, grouped under their other parent. */
+const UP = 4, W = 54, H = 104;
+function pedigree(id, shown, gone) {
+  const seen = new Map(), nodes = [], C = colony.cats; let deeper = false;
+  const more = (i, path) => C[i].dad !== null && (path.length < Math.max(UP, all) || open.has(path));
+  const width = (i, path) => more(i, path) ? width(C[i].dad, path + "M") + width(C[i].mom, path + "F") : 1;
+  const depth = (i, path) => more(i, path) ? Math.max(depth(C[i].dad, path + "M"), depth(C[i].mom, path + "F")) : path.length;
+  const top = depth(id, ""), kids = new Map();
+  for (const i of shown) if (C[i].dad === id || C[i].mom === id) { const mate = C[i].dad === id ? C[i].mom : C[i].dad; if (!kids.has(mate)) kids.set(mate, []); kids.get(mate).push(i); }
+  const place = (i, path, x) => { const c = C[i], d = path.length, n = { i, d, path, x: x + .5 }; nodes.push(n); if (d) seen.set(i, (seen.get(i) || 0) + 1);
+    if (more(i, path)) { n.dad = place(c.dad, path + "M", x); n.mom = place(c.mom, path + "F", x + width(c.dad, path + "M")); n.x = (n.dad.x + n.mom.x) / 2; } else if (c.dad !== null) deeper = n.more = true; return n; };
+  const me = place(id, "", 0), view = $("tree").clientWidth - 36, fit = Math.max(3, Math.floor((view - 60) / W));
+  const rows = []; let row = null, used = 0;                       // litters side by side, wrapping when full
+  for (const [mate, all] of kids) for (let k = 0; k < all.length; k += fit) { const part = all.slice(k, k + fit), w = Math.max(2, part.length) + .5; if (!row || used + w > fit) { rows.push(row = []); used = 0; } row.push({ mate, part, x: used, w }); used += w; }
+  const wide = Math.max(view, W * Math.max(width(id, ""), ...rows.map(q => q.at(-1).x + q.at(-1).w + 1)) + 20), off = Math.max(10, wide / 2 - me.x * W), full = Math.max(wide, off + width(id, "") * W + 10);
+  const X = n => off + n.x * W, Y = d => 58 + (top - d) * H; let lines = "", out = "";
+  for (const n of nodes) { for (const [p, k] of [[n.dad, "M"], [n.mom, "F"]]) if (p) lines += `<path class="link on ${k}" stroke="var(--c)" d="M${X(p)} ${Y(p.d) + 46}V${Y(n.d) - 32}H${X(n)}V${Y(n.d) - 15}"/>`;
+    out += `<g data-path="${n.path}">${cat(n.i, X(n), Y(n.d), gone(n.i), "", n.d && seen.get(n.i) > 1)}</g>`;
+    if (n.more) out += `<g class="plus" data-plus="${n.path}" tabindex="0" role="button" aria-label="Show ${name(n.i)}'s parents" transform="translate(${X(n)} ${Y(n.d) - 36})"><rect x="-22" y="-16" width="44" height="32"/><circle r="10"/><path d="M-5 0H5M0-5V5"/></g>`; }
+  // this cat's line runs along the top of each row of litters and drops beside each other parent; both then join above the kittens
+  let y = Y(0) + 62; const mine = (d, k = C[id].sex) => lines += `<path class="link on ${k}" stroke="var(--c)" d="${d}"/>`, sx = X(me), side = 14;
+  if (rows.length) mine(`M${sx} ${Y(0) + 46}V${y}`);
+  rows.forEach((q, n) => { const left = Math.max(side + 26, (full - W * (q.at(-1).x + q.at(-1).w)) / 2), mid = g => left + (g.x + g.w / 2) * W, drops = q.map(g => mid(g) - 30), more = rows.length > 1;
+    const from = more ? side : Math.min(sx, ...drops), to = Math.max(n ? side : sx, ...drops); mine(`M${from} ${y}H${to}`); if (n < rows.length - 1) mine(`M${side} ${y}V${y + 188}`);
+    for (const g of q) { const m = mid(g), hub = y + 92, xs = g.part.map((_, k) => m + (k - (g.part.length - 1) / 2) * W);
+      mine(`M${m - 30} ${y}V${hub}H${m}`); mine(`M${m} ${y + 74}V${hub}`, C[g.mate].sex); out += cat(g.mate, m, y + 28, gone(g.mate));
+      xs.forEach((x, k) => { lines += `<path class="link on" stroke="var(--soft)" d="M${m} ${hub}H${x}V${hub + 18}"/>`; out += cat(g.part[k], x, hub + 34, gone(g.part[k])); }); }
+    y += 188; });
+  return { svg: `<svg width="${full}" height="${y + 16}">${lines}${out}</svg>`, again: [...seen].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]), deeper };
+}
+const births = (ev, year) => { const n = Array(year + 1).fill(0); for (const e of ev) if (e.type === "litter") n[e.year] += e.cats.length; return n; };
+function stats(shown, gone, year, born) {
+  const n = born.slice(1), big = Math.max(1, ...n), all = n.reduce((a, b) => a + b, 0);
+  $("born").innerHTML = n.map((k, i) => `<span>Year ${i + 1}</span><span><i style="width:${100 * k / big}%"></i></span><b>${k}</b>`).join("");
+  $("bornsum").textContent = n.length ? `${many(all, "kitten")} in ${many(n.length, "year")}, ${+(all / n.length).toFixed(1)} a year on average.` : "No kittens yet.";
+  const alive = shown.filter(i => !gone(i)), f = alive.map(F), top = alive.reduce((a, i) => a === null || F(i) > F(a) ? i : a, null), avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  $("alive").textContent = many(alive.length, "cat"); $("total").textContent = shown.length;
+  $("mean").textContent = f.length ? pct(avg(f)) : "–"; $("most").textContent = f.length ? pct(F(top)) : "–"; $("mostwho").textContent = f.length && F(top) ? `highest, ${name(top)}` : "highest";
+  $("high").textContent = f.length ? pct(Math.round(100 * f.filter(x => x >= .25).length / f.length) / 100) : "–";
+  const G = [["None", x => x === 0], ["Under 12.5%", x => x > 0 && x < .125], ["12.5 to 25%", x => x >= .125 && x < .25], ["25% or more", x => x >= .25]].map(([t, q]) => [t, f.filter(q).length]);
+  $("bars").innerHTML = G.map(([t, n]) => `<span>${t}</span><span><i style="width:${alive.length ? 100 * n / alive.length : 0}%"></i></span><b>${n}</b>`).join("");
+  // average at the end of each year so far (the current year uses the cats shown)
+  const yr = []; for (let y = 0; y <= year; y++) yr.push(avg(shown.filter(i => colony.cats[i].joined <= y && !(colony.cats[i].died !== null && colony.cats[i].died <= y)).map(F)));
+  const end = colony.events.at(-1).year, w = $("chart").clientWidth || 260, h = 130, max = Math.max(.3, ...yr.map(v => v || 0)) * 1.1, x = y => 34 + (w - 46) * (end ? y / end : 0), Y = v => h - 20 - (h - 30) * v / max;
+  const pts = yr.map((v, y) => v === null ? null : [x(y), Y(v)]).filter(Boolean);
+  $("chart").innerHTML = [0, .25, .5].filter(v => v < max).map(v => `<path d="M34 ${Y(v)}H${w - 12}" stroke="var(--line)"/><text x="28" y="${Y(v) + 4}" text-anchor="end">${pct(v)}</text>`).join("") +
+    `<text x="34" y="${h - 3}">Start</text><text x="${w - 12}" y="${h - 3}" text-anchor="end">Year ${end}</text><polyline points="${pts.join(" ")}" fill="none" stroke="var(--m)" stroke-width="2.5" stroke-linejoin="round"/>` + (pts.length ? `<circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4.5" fill="var(--m)"/>` : "");
+}
+
 function draw(fresh) {
   const ev = colony.events.slice(0, at + 1), now = ev[at], shown = ev.flatMap(e => e.cats), last = colony.events.length - 1;
   picked = picked.filter(i => shown.includes(i));
   const fam = picked.map(family), lit = i => !fam.length || fam.some(s => s.has(i)), gone = i => colony.cats[i].died !== null && colony.cats[i].died <= now.year;
-  let lines = "", rows = "", cats = "";
-  for (let y = 0; y <= now.year; y++) rows += `<text x="14" y="${48 + y * ROW}">${y ? "Year " + y : "Start"}</text>`;
+  let lines = "", rows = "", cats = ""; const born = births(ev, now.year);
+  for (let y = 0; y <= now.year; y++) rows += `<text x="14" y="${48 + y * ROW}">${y ? "Year " + y : "Start"}</text>` + (y ? `<text x="14" y="${64 + y * ROW}">${born[y]} born</text>` : "");
   for (const e of ev) if (e.type === "litter") {
     const xs = e.cats.map(c => pos[c].x), hx = (Math.min(...xs) + Math.max(...xs)) / 2, hy = pos[e.cats[0]].y - 34, on = fam.length && e.cats.some(lit);
     for (const [p, k] of [[e.dad, "M"], [e.mom, "F"]]) { const a = pos[p], strong = on && lit(p); lines += `<path class="link ${k} ${strong ? "on" : fam.length ? "dim" : ""}" stroke="var(--c)" d="M${a.x} ${a.y + 12}C${a.x} ${a.y + 60} ${hx} ${hy - 46} ${hx} ${hy}"/>`; }
     for (const c of e.cats) lines += `<path class="link ${fam.length ? on && lit(c) ? "on" : "dim" : ""}" stroke="var(--soft)" d="M${hx} ${hy}L${pos[c].x} ${pos[c].y - 14}"/>`;
   }
-  for (const i of shown) { const c = colony.cats[i], p = pos[i];
-    cats += `<g class="cat ${c.sex} ${gone(i) ? "gone" : ""} ${lit(i) ? "" : "dim"} ${picked.includes(i) ? "picked" : ""} ${fresh && now.cats.includes(i) ? "new" : ""}" data-i="${i}" tabindex="0" role="button" aria-label="${name(i)}, ${c.sex === "F" ? "female" : "male"}${gone(i) ? ", died" : ""}" transform="translate(${p.x} ${p.y})"><rect class="ring" x="-21" y="-19" width="42" height="50" rx="8"/><path class="head" d="${HEAD}"/><text y="27">${name(i)}</text></g>`; }
-  const focus = document.activeElement?.dataset?.i, h = 44 + (now.year + 1) * ROW;
-  $("tree").innerHTML = `<svg width="${colony.width}" height="${h}">${rows}${lines}${cats}</svg>`;
-  if (focus) $("tree").querySelector(`[data-i="${focus}"]`)?.focus({ preventScroll: true });
-  if (fresh) $("tree").scrollTop = h;
-  const alive = shown.filter(i => !gone(i));
-  $("alive").textContent = alive.length; $("total").textContent = shown.length;
-  $("mean").textContent = alive.length ? pct(alive.reduce((s, i) => s + Colony.inbreeding(colony, i), 0) / alive.length) : "–";
-  $("when").textContent = `Year ${now.year}`; $("time").max = last; $("time").value = at;
-  $("news").textContent = (now.type === "founders" ? `${now.cats.length} unrelated cats start the colony, which has room for ${colony.room}.` :
+  for (const i of shown) cats += cat(i, pos[i].x, pos[i].y, gone(i), `${lit(i) ? "" : "dim"} ${picked.includes(i) ? "picked" : ""} ${fresh && now.cats.includes(i) ? "new" : ""}`);
+  if (solo !== null && !shown.includes(solo)) solo = null;
+  const focus = document.activeElement?.dataset?.i, h = 60 + (now.year + 1) * ROW, own = solo === null ? null : pedigree(solo, shown, gone);
+  $("bar").hidden = !own; $("who").textContent = own ? `${name(solo)}'s family tree` : "";
+  $("all").hidden = !own?.deeper || all > 0; $("fewer").hidden = !own || !(all || open.size);
+  $("draw").innerHTML = own ? own.svg : `<svg width="${colony.width}" height="${h}">${rows}${lines}${cats}</svg>`;
+  if (focus) $("draw").querySelector(`[data-i="${focus}"]`)?.focus({ preventScroll: true });
+  if (fresh && !own) { $("tree").scrollTop = h; if (now.cats.length) reveal(now.cats[now.cats.length >> 1]); }
+  stats(shown, gone, now.year, born);
+  $("when").textContent = `Year ${now.year}`; $("time").max = last; $("time").value = at; $("time").setAttribute("aria-valuetext", `Year ${now.year}`);
+  const lost = now.type === "year" ? now.died.filter(i => !now.cats.includes(i)).length : 0;
+  $("news").textContent = (now.type === "founders" ? `${now.cats.length} unrelated cats start the colony, which has room for ${colony.room}.${playing ? "" : " Choose how they breed and how many years to run, then press Start."}` :
     now.type === "litter" ? `${name(now.mom)} and ${name(now.dad)} have ${many(now.cats.length, "kitten")}${colony.kinship[now.dad][now.mom] ? `, ${now.cats.length > 1 ? "each " : ""}${pct(colony.kinship[now.dad][now.mom])} inbred` : ""}.` :
-    `Year ${now.year} begins. ${now.died.length ? many(now.died.length, "cat") + " died." : "No cats died."}${now.cats.length ? ` ${name(now.cats[0])}, an unrelated male, joins.` : ""}`) + (at === last ? ` The simulation ends here, because ${colony.end}.` : "");
-  $("play").textContent = playing ? "Pause" : at === last ? "Replay" : "Play"; $("back").disabled = !at; $("step").disabled = at === last;
-  details(gone, now.year);
+    `Year ${now.year} begins. ${lost ? many(lost, "cat") + " died." : "No cats died."}${now.cats.length ? ` ${name(now.cats[0])}, an unrelated male, joins${now.died.includes(now.cats[0]) ? ", but dies the same year" : ""}.` : ""}`) + (at === last ? ` The simulation ends here, because ${colony.end}.` : "");
+  $("play").textContent = playing ? "Pause" : !at ? "Start" : at === last ? "Replay" : "Play"; $("back").disabled = !at; $("step").disabled = at === last;
+  details(shown, gone, now.year, own);
 }
-function details(gone, year) {
-  const c = picked.map(i => colony.cats[i]), about = k => { const n = colony.cats.filter(x => (x.dad === k.id || x.mom === k.id) && pos[x.id] && x.born <= year && $("tree").querySelector(`[data-i="${x.id}"]`)).length;
-    return `<p><b>${name(k.id)}</b>, ${k.sex === "F" ? "female" : "male"}, ${gone(k.id) ? `died in year ${k.died}` : `age ${year - k.born}`}<br>${k.dad === null ? "Unrelated to the others when the colony began or it joined" : `Mother ${name(k.mom)}, father ${name(k.dad)}`}<br>Inbreeding ${pct(Colony.inbreeding(colony, k.id))}, ${many(n, "kitten")}</p>`; };
-  $("ptitle").textContent = c.length === 2 ? "These two cats" : c.length ? "This cat" : "Pick a cat";
-  $("picked").innerHTML = !c.length ? "<p>Click a cat to see its ancestors and descendants. Click a second one to see how they are related.</p>" :
-    (c.length === 2 ? `<p>Closest relationship: <b>${Colony.REL[Colony.relationship(colony.cats, c[0].id, c[1].id)]}</b><br>Kinship ${colony.kinship[c[0].id][c[1].id].toFixed(3)} (0.25 for full siblings whose parents are unrelated)</p>` : "") + c.map(about).join("") + '<p><button type="button" id="clear">Clear</button></p>';
+function details(shown, gone, year, own) {
+  const C = colony.cats, K = colony.kinship, life = c => `${c.sex === "F" ? "Female" : "Male"}, ${gone(c.id) ? `died in year ${c.died}` : `age ${year - c.born}`}`;
+  const how = (i, j) => K[i][j] ? Colony.REL[Colony.relationship(C, i, j)].replace("more distant relatives, or unrelated", "more distant relatives") : "unrelated";
+  let title = "Pick a cat", html = "<p>Click any cat to see its own family tree.</p>";
+  if (own) { const c = C[solo], kids = shown.filter(i => C[i].dad === solo || C[i].mom === solo), avg = kids.reduce((a, i) => a + F(i), 0) / kids.length;
+    title = `${name(solo)}: ${pct(F(solo))} inbred`;
+    html = `<p>${life(c)}</p>` + (c.dad === null ? `<p>${c.joined ? `An unrelated male who joined in year ${c.joined}` : "One of the unrelated cats that the family starts from"}, so ${c.sex === "F" ? "her" : "his"} parents aren't known.</p>` : `<p>Father ${name(c.dad)}, mother ${name(c.mom)}. The closest link between them: <b>${how(c.dad, c.mom)}</b>.</p>`) +
+      (own.again.length ? `<p>In the tree more than once: ${own.again.slice(0, 6).map(([i, n]) => `${name(i)} (${n} times)`).join(", ")}${own.again.length > 6 ? ` and ${own.again.length - 6} more` : ""}. They are marked in yellow. Shared ancestors like these are what cause inbreeding.</p>` : "") +
+      (own.deeper ? `<p class="soft">${all ? "The whole tree is too big to show at once." : "The family goes back further."} Click + above a cat to show its parents. The percentage already counts every generation.</p>` : "") +
+      `<p>${kids.length ? `${many(kids.length, "kitten")}, ${pct(avg)} inbred${kids.length > 1 ? " on average" : ""}.` : "No kittens so far."}</p><p><button type="button" id="compare">Compare with another cat</button></p>`; }
+  else if (picked.length === 1) { title = `Compare ${name(picked[0])}`; html = '<p>Now click a second cat to see how they are related.</p><p><button type="button" id="clear">Cancel</button></p>'; }
+  else if (picked.length === 2) { const [a, b] = picked; title = `${name(a)} and ${name(b)}`;
+    html = `<p>Closest relationship: <b>${how(a, b)}</b><br>Kinship ${K[a][b].toFixed(3)} (0.25 for full siblings whose parents are unrelated)</p>` + (C[a].sex !== C[b].sex ? `<p>Their kittens would be ${pct(K[a][b])} inbred.</p>` : "") +
+      picked.map(i => `<p><b>${name(i)}</b>: ${life(C[i]).toLowerCase()}, ${pct(F(i))} inbred</p>`).join("") + '<p><button type="button" id="clear">Clear</button></p>'; }
+  $("ptitle").textContent = title; $("picked").innerHTML = html;
 }
 function go(to, fresh) { at = Math.max(0, Math.min(colony.events.length - 1, to)); if (at === colony.events.length - 1) playing = false; draw(fresh); schedule(); }
 function schedule() { clearTimeout(timer); if (playing) timer = setTimeout(() => go(at + 1, true), +$("speed").value); }
 function pause() { playing = false; }
-function toggle() { if (!playing && at === colony.events.length - 1) at = 0; playing = !playing; draw(); schedule(); }
-function start(seed) { colony = Colony.simulate(seed, +$("mode").value); picked = []; at = 0; playing = true; layout(); history.replaceState(null, "", `#seed=${seed}&mode=${colony.mode}`); draw(true); schedule(); }
-function pick(i) { picked = picked.includes(i) ? picked.filter(x => x !== i) : [...picked, i].slice(-2); draw(); }
+function toggle() { if (!playing && at === colony.events.length - 1) at = 0; playing = !playing; started = true; draw(); schedule(); }
+function start(seed) {
+  const box = $("years"), years = box.value === "" ? 0 : Math.max(1, Math.min(50, Math.round(+box.value))); box.value = years || "";
+  colony = Colony.simulate(seed, +$("mode").value, years, 20); picked = []; solo = null; at = 0; playing = started; layout(); history.replaceState(null, "", `#seed=${seed}&mode=${colony.mode}${years ? `&years=${years}` : ""}`); draw(true); schedule(); }
+function pick(i) {                             // the second cat of a comparison, or open this cat's own tree
+  if (solo === null && picked.length === 1) { if (picked[0] !== i) picked.push(i); }
+  else { solo = i; picked = []; open.clear(); all = 0; pause(); clearTimeout(timer); }
+  draw(); if (solo !== null) { $("tree").scrollTop = 0; centre(); }
+}
+const spot = path => $("draw").querySelector(`[data-path="${path}"]`)?.getBoundingClientRect();
+function centre() { const a = spot(""), t = $("tree").getBoundingClientRect(); $("tree").scrollLeft += a.left + a.width / 2 - t.left - t.width / 2; }
+function expand(path) {                        // open one branch, keeping the clicked cat where it was on the screen
+  const a = spot(path); open.add(path); draw(); const b = spot(path); $("tree").scrollBy(b.left - a.left, b.top - a.top);
+  $("draw").querySelector(`[data-path="${path}"] .cat`).focus({ preventScroll: true });
+}
+const size = (i, d) => { const c = colony.cats[i]; return c.dad === null || !d ? 1 : 1 + size(c.dad, d - 1) + size(c.mom, d - 1); };
+function generations(every) {                  // an inbred cat's tree can double every generation, so stop before it passes 400 cats
+  all = 0; if (every) { all = UP; while (all < 50 && size(solo, all + 1) <= 400) all++; } open.clear(); draw(); $("tree").scrollTop = every ? $("tree").scrollHeight : 0; centre(); }
+function reveal(i) {                           // scroll the colony only if this cat is out of sight
+  const T = $("tree"), a = $("draw").querySelector(`[data-i="${i}"]`)?.getBoundingClientRect(), t = T.getBoundingClientRect(); if (!a) return;
+  if (a.left < t.left || a.right > t.right) T.scrollLeft += (a.left + a.right - t.left - t.right) / 2;
+  if (a.top < t.top || a.bottom > t.bottom) T.scrollTop += (a.top + a.bottom - t.top - t.bottom) / 2;
+}
+function whole(compare = []) { const was = solo; solo = null; picked = compare; draw(); if (was !== null) reveal(was); }
 
 $("mode").innerHTML = Colony.MODES.map((m, i) => `<option value="${i}">${m}</option>`).join("");
 for (const [id, cls, t] of [["kf", "F", "Female"], ["km", "M", "Male"], ["kd", "M gone", "Died (outline)"]]) $(id).innerHTML = `<svg class="${cls}" width="28" height="28" viewBox="-14 -14 28 28"><path class="head" d="${HEAD}"/></svg>${t}`;
 $("play").onclick = toggle; $("step").onclick = () => { pause(); go(at + 1, true); }; $("back").onclick = () => { pause(); go(at - 1); };
 $("time").oninput = e => { pause(); go(+e.target.value); }; $("speed").onchange = schedule; $("controls").onsubmit = e => e.preventDefault();
-$("mode").onchange = () => start(colony.seed); $("fresh").onclick = () => start(Math.floor(Math.random() * 1e6));
-$("tree").onclick = e => { const g = e.target.closest(".cat"); if (g) pick(+g.dataset.i); }; $("picked").onclick = e => { if (e.target.id === "clear") { picked = []; draw(); } };
-document.onkeydown = e => { const g = e.target.closest?.(".cat");
-  if (g && e.key === "Enter") pick(+g.dataset.i);
+$("mode").onchange = $("years").onchange = () => start(colony.seed); $("years").onblur = e => { if (e.target.validity.badInput) e.target.value = ""; }; $("fresh").onclick = () => start(Math.floor(Math.random() * 1e6));
+$("draw").onclick = e => { const p = e.target.closest(".plus"); if (p) return expand(p.dataset.plus); const g = e.target.closest(".cat"); if (g) pick(+g.dataset.i); }; $("colony").onclick = () => whole(); $("all").onclick = () => generations(true); $("fewer").onclick = () => generations(false);
+$("picked").onclick = e => { if (e.target.id === "clear") whole(); else if (e.target.id === "compare") whole([solo]); };
+let mouse = false; document.onpointerdown = () => { mouse = true; };
+document.onkeydown = e => { if (e.key === "Tab") mouse = false; const press = e.key === "Enter" || (e.key === " " && !mouse), g = e.target.closest?.(".cat"), p = e.target.closest?.(".plus");
+  if ((p || g) && press) { e.preventDefault(); return p ? expand(p.dataset.plus) : pick(+g.dataset.i); }
+  if (e.repeat) return;
+  if (e.key === "Escape") whole();
   else if (e.key === " " && !e.target.closest("button,select,input")) { e.preventDefault(); toggle(); } };
 let resize; window.onresize = () => { clearTimeout(resize); resize = setTimeout(() => { layout(); draw(); }, 150); };
-const q = new URLSearchParams(location.hash.slice(1)), n = (k, d, max) => { const v = parseInt(q.get(k), 10); return v >= 0 && v <= max ? v : d; };
-$("mode").value = n("mode", 0, 4); start(n("seed", 35, 4294967295));
+function fromLink() {                          // the address says which colony to show, also when a link is opened in the same tab
+  const q = new URLSearchParams(location.hash.slice(1)), n = (k, d, max) => { const v = parseInt(q.get(k), 10); return v >= 0 && v <= max ? v : d; };
+  $("mode").value = n("mode", 0, 4); $("years").value = n("years", 0, 50) || ""; start(n("seed", 35, 4294967295)); }
+window.onhashchange = fromLink; fromLink();
 }
 </script>
 </body>

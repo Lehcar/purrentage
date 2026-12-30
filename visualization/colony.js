@@ -29,15 +29,16 @@ function relationship(cats, i, j) {
   return "OTHER";
 }
 
-function simulate(seed, mode) {
+/* length: how many years to run. Without it, each colony gets a random 6 to `most` years; step 4 uses 6 to 12. The same seed starts the same way at any length. */
+function simulate(seed, mode, length, most = 12) {
   const u = random(seed), ri = n => Math.floor(u() * n), cats = [], events = [];
-  const founders = 2 + ri(4), years = 6 + ri(7), room = 6 + ri(19), litter = 1 + u() * 3; let boss = null;
+  const founders = 2 + ri(4), usual = 6 + ri(most - 5), years = length || usual, room = 6 + ri(19), litter = 1 + u() * 3; let boss = null;
   const add = (dad, mom, sex, born, joined) => { cats.push({ id: cats.length, dad, mom, sex, born, joined, died: null }); return cats.length - 1; };
   events.push({ type: "founders", year: 0, cats: Array.from({ length: founders }, (_, n) => add(null, null, n < 2 ? "MF"[n] : "MF"[ri(2)], 0, 0)) });
   let end = "the simulated years are over";
   for (let y = 1; y <= years; y++) {
     const M = [], F = [], died = []; let pop = 0, joiner = null;
-    if (mode === 3 && cats.length < 120 && u() < .3) joiner = add(null, null, "M", y - 2, y);
+    if (mode === 3 && (length || cats.length < 120) && u() < .3) joiner = add(null, null, "M", y - 2, y);
     for (const c of cats) {
       if (c.died === null && (y - c.born > 9 || u() < .1)) { c.died = y; died.push(c.id); }
       if (c.died !== null) continue;

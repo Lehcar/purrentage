@@ -159,11 +159,17 @@ Results are saved in `output/`. Clear that folder before switching to different 
 
 ## See the simulation as a family tree
 
-Open [`visualization/index.html`](visualization/index.html) in a browser. It needs no installation or internet connection.
+**To start it**, open the `visualization` folder and double-click `index.html`. Or run this in the project folder:
 
-It plays one made-up colony year by year, using the same breeding rules as step 4. You can pause, step forward or back, drag the timeline, and switch between the five breeding scenarios. Click a cat to see its ancestors and descendants, or click two cats to see how they are related.
+```bash
+scripts/family_tree.sh
+```
 
-It shows how inbreeding builds up in a small group. It doesn't use your cats' DNA or show their real family tree.
+It opens in your browser. Choose how the cats breed and how many years to run, then press **Start**. There is nothing to install, and you don't need Docker, an internet connection or any DNA files.
+
+It plays one made-up colony year by year, using the same breeding rules as step 4, but often for longer. You can pause, step forward or back, drag the timeline, and switch between the five breeding scenarios. **Years to run** sets how long the colony lasts, from 1 to 50 years; leave it empty for a random 6 to 20. Step 4 itself uses 6 to 12. Click a cat to open its own family tree, with its ancestors, its kittens and any ancestors that appear more than once. Click **+** to go back further. From there you can compare it with another cat.
+
+The side panel tracks inbreeding in the colony: the average, the highest, the average by year, and how many living cats fall in each range. It also shows how many kittens were born each year. These percentages are what the family tree predicts. It doesn't use your cats' DNA or show their real family tree.
 
 ## Privacy
 
