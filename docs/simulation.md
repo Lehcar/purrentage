@@ -1,0 +1,176 @@
+# How the simulation works
+
+Step 4 (`scripts/4_simulate_relationship.sh`) estimates how two cats are related when they come from a small, inbred group.
+
+In such a group, the usual rules break down. Inbred half siblings can share as much DNA as ordinary full siblings, so there is no fixed table to look the answer up in. Instead, step 4:
+
+1. **Breeds** many thousands of made-up cat colonies, passing DNA from parents to kittens.
+2. **Measures** how much DNA each pair of simulated cats shares, the same way step 1 measures your cats.
+3. **Keeps** the simulated pairs that look most like your two cats.
+4. **Counts** how those pairs are really related. Those counts are the odds.
+
+This approach is called *approximate Bayesian computation*. The code is in [`relationship_sim.c`](../scripts/lib/relationship_sim.c) (steps 1 to 3) and [`relationship_summary.py`](../scripts/lib/relationship_summary.py) (steps 3 and 4).
+
+> **The colony rules below are assumptions, not measurements.** Litter size, death rate, colony size and the number of starting cats were chosen as plausible values. They were not fitted to a real colony, and the odds depend on them.
+
+## The colony
+
+Each simulated colony draws its own settings at random:
+
+| Setting | Range |
+|---|---|
+| Starting cats | 2 to 5, always including a male and a female, all unrelated and not inbred |
+| Length | 6 to 12 years |
+| Room | 6 to 24 living cats |
+| Average litter size | 1 to 4 kittens (2.5 on average across colonies) |
+
+### What happens each year
+
+1. **An outside male may join**, in one of the five scenarios only.
+2. **Deaths.** Every cat has a 10% chance of dying, whatever its age. Any cat that reaches 10 years old dies.
+3. **Check for parents.** Cats can breed from age 1. If there is no adult male or no adult female, the colony stops there.
+4. **Births.** Each adult female has at most one litter, with one father. Its size is the colony's average, rounded up or down at random. Births stop when the colony is full, so a litter may be cut short or not happen at all.
+
+Each kitten has an equal chance of being male or female.
+
+### Five ways of breeding
+
+Nobody usually knows how a real group bred, so step 4 runs five scenarios and reports each one separately:
+
+| Scenario | Who fathers each litter |
+|---|---|
+| Random fathers | Any adult male, picked at random for each litter |
+| A new dominant male each year | One male fathers every litter that year |
+| One long-term dominant male | One male fathers every litter until he dies |
+| Random fathers, and an unrelated male sometimes joins | Any adult male. A new, unrelated 2-year-old male joins in about 3 years out of 10 |
+| Random fathers, avoiding close relatives | Any adult male who is not the female's parent, son, or full or half brother, if there is one |
+
+## Births and deaths per year
+
+These are results of the rules above, not settings. They are averages over about 25,000 colonies per scenario:
+
+| Per colony, per year | Closed colony (four scenarios) | Unrelated male sometimes joins |
+|---|---|---|
+| Kittens born | 2.5 | 2.3 |
+| Cats that die | 1.3 | 1.4 |
+| Cats that join | 0 | 0.3 |
+| **Net growth** (births and arrivals, minus deaths) | **+1.2** | **+1.2** |
+| Living cats at the end of the year, after deaths and births | 13 | 13 |
+| Kittens per adult female | 0.48 | 0.46 |
+
+**The average hides a growth phase.** Colonies grow quickly and then fill up. After that, births mostly replace deaths. For random fathers:
+
+| Year | Kittens born | Deaths | Living cats at year end |
+|---|---|---|---|
+| 1 | 3.4 | 0.4 | 6.6 |
+| 2 | 4.6 | 0.7 | 11.0 |
+| 3 | 3.3 | 1.1 | 13.3 |
+| 4 | 2.2 | 1.3 | 14.3 |
+| 6 | 1.6 | 1.5 | 14.9 |
+| 9 | 1.5 | 1.5 | 15.2 |
+| 10 | 2.7 | 2.8 | 15.1 |
+
+Deaths jump in year 10 because the surviving starting cats all reach the age limit together. That frees up room, so births rise too.
+
+About 15% of colonies stop early because they run out of adult males or adult females. Those colonies count only for the years they ran.
+
+### How this compares with real cats
+
+[Nutter et al. (2004)](https://doi.org/10.2460/javma.2004.225.1399) studied free-roaming cats, including managed feral colonies:
+
+| | Real cats | Simulation |
+|---|---|---|
+| Litters per female per year | 1.4 on average | At most 1 |
+| Kittens per litter | Median 3, range 1 to 6 | 2.5 on average before the room limit, 1.9 after it |
+| Kittens dead or missing before 6 months | 75% | No extra kitten deaths; 10% a year at every age |
+
+The simulation has far fewer births, but its kittens survive much more often. Its "births" are best read as **kittens that live long enough to matter to the family tree**. As a rough check, the published figures give about 1 surviving kitten per female per year (1.4 × 3 × 25%). The simulation allows up to 2.5 on average when there is room, and gives about 0.5 once the room limit is included.
+
+### Is it conservative?
+
+For births, yes. For inbreeding, not necessarily:
+
+- **Raises inbreeding:** colonies start with only 2 to 5 cats, and four of the five scenarios never let a new cat in.
+- **Lowers inbreeding:** the starting cats are assumed to be unrelated and not inbred, which may not be true of a real group.
+
+By the end, living cats average about 10% to 17% inbred, depending on the scenario. For comparison, the kitten of a brother and sister is 25%.
+
+## The DNA
+
+- **Genome.** The 18 ordinary chromosomes and X are cut into 5 million base (5 Mb) blocks, 460 of them on the ordinary chromosomes.
+- **Tracking ancestry.** Each starting cat's two copies of every block get their own label. If two cats carry the same label, they inherited that block from the same ancestor.
+- **Inheritance.** A parent passes on one copy of each chromosome, switching between its two copies at random points. The switching rate follows the published cat map for each chromosome ([Li et al., 2016](https://doi.org/10.1534/g3.116.028746)), and is higher in mothers than in fathers.
+- **X chromosome.** Fathers pass their single X whole to daughters. Sons get their X from their mother.
+- **Mitochondrial DNA.** Kittens get their mother's. Two unrelated starting cats match by chance 1.2% of the time by default (`MT_MATCH`).
+
+## Comparing with your cats
+
+### Which pairs count
+
+Every simulated pair must fit what is known about your cats:
+
+- **Sex:** the same as your two cats.
+- **Age gap:** the same as yours if both ages are in `cats.json`. Otherwise, any gap up to 6 years either way.
+- **Born in the colony:** starting cats and males that joined are left out.
+- **Mitochondrial DNA:** if you set `SAME_MT=1`, only pairs that match.
+
+### What is compared
+
+| Measurement | What it captures |
+|---|---|
+| 12 fractions of the genome | Whether each cat is inbred there, and whether they share 0, 1 or 2 copies |
+| 5 segment counts | How many separate stretches the sharing and inbreeding fall into. A few long stretches point to closer or more recent shared ancestors than many short ones |
+| X match | For a male and a female: how much of his X matches one of hers |
+
+These are combined into one distance: a Hellinger distance on the fractions, so rare but telling patterns still count, plus the segment counts and X match at lower weight.
+
+### From pairs to odds
+
+The closest 0.02% of pairs are kept (at least 200), and closer pairs count for more. The odds are the share of that weighted count for each relationship. A wider 0.1% cut is shown as well.
+
+Each line of the output has three figures:
+
+| Figure | Meaning |
+|---|---|
+| **Before DNA** | How common the relationship is among simulated pairs of the right sex and age gap |
+| **After DNA** | The estimated odds. This is the main result |
+| **If all equally likely beforehand** | What the DNA says if you ignore how common each relationship is in these colonies |
+
+**When to trust it.** Be cautious if the five scenarios disagree, if the 0.02% and 0.1% cuts disagree, or if "distance up to" is much larger in one scenario, because then few simulated cats looked like yours.
+
+## Relationship names
+
+If a pair is related in more than one way, which is common in inbred groups, it gets the first name that fits in this order: parent and child, full siblings, half siblings (same mother), half siblings (same father), grandparent, full aunt or uncle, half aunt or uncle, other. "Half siblings" can therefore include cats whose other parents are also closely related.
+
+## How well it works
+
+[`tests/check_simulation.py`](../tests/check_simulation.py) hides the true relationship of 300 simulated pairs and asks step 4 to work it out:
+
+| Scenario | Right answer ranked first | Always guessing the most common |
+|---|---|---|
+| Random fathers | 79% | 29% |
+| A new dominant male each year | 76% | 38% |
+| One long-term dominant male | 85% | 35% |
+| An unrelated male sometimes joins | 74% | 34% |
+| Avoiding close relatives | 78% | 28% |
+
+When it claimed at least 80% confidence, it was right 92% to 98% of the time. When less sure, it was right about as often as it claimed, or somewhat more often: when avoiding close relatives, it claimed 59% and was right 70% of the time.
+
+These tests used a female and a male with a 4-year age gap. They also used colonies bred by the same rules, so they show the method works **if the assumptions hold**. They can't show that the assumptions fit a real group. The standard test run checks only the random fathers scenario.
+
+## Limits
+
+- **Only for small, inbred groups.** Don't use it for cats from a large, mixed population.
+- **Simplified lives.** There are no seasons, no extra kitten deaths, no litters with several fathers and no higher risk for older cats. When room runs out, older females get their litters first.
+- **Closed history.** It can't represent cats from two separate groups, or starting cats that were already related.
+- **Rough odds.** Treat them as a guide to which relationships fit best, not as exact probabilities.
+
+## Changing the assumptions
+
+The colony settings are in the main loop of `relationship_sim.c`:
+
+```c
+int nf = 2 + ri(4), n = 0, yrs = 6 + ri(7), room = 6 + ri(19), boss = -1; double litter = 1 + u() * 3;
+```
+
+`ri(n)` gives a random whole number from 0 to n − 1, and `u()` a random number from 0 to 1. The death rule is the line containing `u() < .1`. Run `tests/run_tests.sh quick` after any change, and update the figures in this document.

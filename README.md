@@ -120,7 +120,7 @@ You can also run one step at a time. Start with step 1. Steps 4 and 5 need its o
 | `scripts/1_relatedness.sh` | Measures shared DNA, inbreeding and overall similarity | About 3 minutes |
 | `scripts/2_health.sh` | Checks published variants and about 70 heart and clotting genes | A few minutes, or 30 to 60 with raw reads |
 | `scripts/3_mitochondria.sh` | Compares DNA inherited only from the mother | About 15 to 30 minutes |
-| `scripts/4_simulate_relationship.sh` | Estimates the odds of each relationship in a small, inbred group | About 1 minute |
+| `scripts/4_simulate_relationship.sh` | Estimates the odds of each relationship in a small, inbred group. See [when to use it](#when-to-use-the-simulation-step-4) | About 1 minute |
 | `scripts/5_king.sh` | Cross-checks the relationship with [KING](https://www.kingrelatedness.com/) | A few minutes |
 | `scripts/6_compare_to_standard.sh` | Compares each cat with the standard cat genome. Needs [aligned reads](#aligned-reads) | About an hour per cat |
 
@@ -142,7 +142,7 @@ Results are saved in `output/`. Clear that folder before switching to different 
 | Half siblings, or aunt/uncle and niece/nephew | 50% | 0% |
 | Unrelated | 100% | 0% |
 
-**Inbreeding blurs these categories.** Inbred relatives share more than the table suggests, and both the standard kinship score and KING's relationship labels can be wrong. Step 4 is meant for that case. It simulates millions of cat pairs and keeps the ones that look most like yours, under five different assumptions about how the group bred. Trust what the five agree on, treat the exact odds as a rough guide, and don't use them for cats from a large, mixed population.
+**Inbreeding blurs these categories.** Inbred relatives share more than the table suggests, and both the standard kinship score and KING's relationship labels can be wrong. Step 4 is meant for that case: see [when to use it](#when-to-use-the-simulation-step-4).
 
 **Health (`health.txt`)**
 - **Clear** means that exact published variant is absent. It doesn't rule out the disease.
@@ -156,6 +156,26 @@ Results are saved in `output/`. Clear that folder before switching to different 
 - **Inbreeding** is the share of the genome where both copies are the same. The kitten of a brother and sister averages 25%.
 - **Changes predicted to break genes** are computer guesses. Every cat has many of them. Don't treat one as a diagnosis.
 - **Related to the reference cat?** can show a close relative, but not the exact relationship.
+
+### When to use the simulation (step 4)
+
+Run step 1 first, then look at `sharing.txt`. It shows how inbred each cat is and how much they share.
+
+| Run it when | Skip it, or ignore its odds, when |
+|---|---|
+| The cats probably come from the same small, closed group, such as a feral colony, a hoarding case or a barn | The cats come from a large, mixed population, or from separate groups |
+| Step 1 shows inbreeding in one or both cats | Neither cat is inbred, and their sharing clearly fits a row in the relatedness table above |
+| Their sharing falls between two rows in that table, or fits more than one | "Share none" is close to 100%, so they look unrelated |
+
+**It always gives an answer, even when it doesn't apply.** It assumes both cats were born in the same small colony, and has no separate result for "unrelated". `run_all.sh` runs it for every pair, so check this table before using its odds.
+
+There is no exact inbreeding cutoff. If you're unsure, run it (it takes about a minute) and see whether its five breeding scenarios agree. Trust what they agree on, and treat the exact odds as a rough guide.
+
+**For a suspected parent and kitten, step 1 is usually enough.** They share at least one copy everywhere, so "share none" should be about 0%, even if they are inbred. Clearly more than that, spread over many stretches, rules it out. Run step 4 only if the figure is very low but not quite 0%, because very inbred full siblings can look similar. To tell which cat is the parent, use their ages. Step 3 can rule out a mother, but not a father.
+
+It works better with more information: add both cats' ages to `cats.json` if you know them, and set `SAME_MT=1` if step 3 found a match (`run_all.sh` does that for you).
+
+[How the simulation works](docs/simulation.md) explains the method, its assumptions and how accurate it is.
 
 ## Privacy
 
@@ -171,6 +191,7 @@ Git ignores `dna/`, `cats.json`, `output/`, `results/` and common DNA file types
 | `tests/` | The made-up cats and the checks |
 | `Dockerfile`, `compose.yaml` | The Docker setup |
 | `results/` | Your own reports and saved output (ignored by git, so not included) |
+| `docs/` | [How the simulation works](docs/simulation.md) |
 
 ## Sources
 
