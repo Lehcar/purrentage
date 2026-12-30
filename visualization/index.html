@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Cat colony family tree</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17181c);--ink:light-dark(#1d1b26,#f1eff6);--soft:light-dark(#625e70,#aaa6b8);--line:light-dark(#dcd9e4,#383640);--field:light-dark(#f3f1f7,#222128);
+--f:light-dark(#c2410c,#ff9a5c);--m:light-dark(#0f6b78,#5cc8d6);--pick:light-dark(#ffd84d,#8a6d00)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;display:grid;grid-template:auto auto minmax(0,1fr) / minmax(0,1fr) 300px}
+header{grid-column:1/-1;padding:16px 20px 4px;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+h1{font-size:26px;line-height:1.1;margin:0}header p{margin:0;color:var(--soft)}
+form{grid-column:1/-1;padding:10px 20px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:end;border-bottom:1px solid var(--line)}
+label{display:grid;gap:3px;font-size:13px;color:var(--soft)}
+button,select{font:inherit;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;max-width:100%}
+#play{background:var(--ink);color:var(--bg);border-color:var(--ink);min-width:104px;font-weight:600}
+button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--m);outline-offset:2px}
+.time{flex:1 1 200px}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--m)}
+#tree{overflow:auto}#tree svg{display:block}
+aside{border-left:1px solid var(--line);padding:16px 20px;overflow:auto}
+h2{font-size:18px;margin:0 0 6px}aside p{margin:0 0 12px}.soft{color:var(--soft);font-size:14px}
+.fig{display:flex;gap:18px;margin:0 0 14px}.fig div{font-size:13px;color:var(--soft)}.fig b{display:block;font-size:26px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}.key svg{vertical-align:-6px;margin-right:4px}
+svg text{fill:var(--soft);font:13px system-ui,sans-serif}.cat{cursor:pointer}.cat text{fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.F{--c:var(--f)}.M{--c:var(--m)}.head{fill:var(--c);stroke:var(--c);stroke-width:2;stroke-linejoin:round}.gone .head{fill:var(--bg)}.gone text{fill:var(--soft)}
+.dim{opacity:.22}.picked .ring{fill:var(--pick)}.ring{fill:transparent}.link{fill:none;stroke-width:1.5;opacity:.38}.link.on{stroke-width:3;opacity:1}.link.dim{opacity:.08}
+.new{animation:pop .35s ease-out}@keyframes pop{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.new{animation:none}}
+@media(max-width:760px){body{grid-template:auto auto minmax(300px,1fr) auto / minmax(0,1fr);height:auto;min-height:100%}#tree{max-height:70vh}aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header><h1>Cat colony family tree</h1><p>A made-up colony, bred by the same rules as step 4's simulation</p></header>
+<form id="controls">
+  <button type="button" id="play" aria-keyshortcuts="Space">Pause</button>
+  <button type="button" id="back" aria-label="Back one event">Back</button>
+  <button type="button" id="step">Step</button>
+  <label class="time" for="time"><span id="when">Year 0</span><input type="range" id="time" min="0" value="0"></label>
+  <label for="speed">Speed<select id="speed"><option value="1400">Slow</option><option value="700" selected>Normal</option><option value="200">Fast</option></select></label>
+  <label for="mode">How they breed<select id="mode"></select></label>
+  <button type="button" id="fresh">New colony</button>
+</form>
+<div id="tree" tabindex="0" aria-label="Family tree, oldest cats at the top"></div>
+<aside>
+  <div class="fig"><div><b id="alive"></b>cats alive</div><div><b id="total"></b>cats so far</div><div><b id="mean"></b>average inbreeding</div></div>
+  <p id="news" aria-live="off"></p>
+  <h2 id="ptitle"></h2><div id="picked"></div>
+  <p class="key"><span id="kf"></span><span id="km"></span><span id="kd"></span></p>
+  <p class="soft">Lines run from each parent to a litter: orange from the mother, teal from the father. Inbreeding is what the family tree predicts; a brother and sister's kitten is 25%. Press Space to pause or play.</p>
+</aside>
+<script src="colony.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), COL = 46, ROW = 96, LEFT = 74, HEAD = "M-12-13L-5-8Q0-9 5-8L12-13L13 1Q12 12 0 12Q-12 12-13 1Z";
+const pct = x => (100 * x).toFixed(x && x < .1 ? 1 : 0) + "%", name = i => colony.cats[i].sex + (i + 1), many = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+let colony, pos, at = 0, playing = true, timer, picked = [];
+
+/* each cat sits in the row for the year it was born, as near its parents as the row allows; unrelated cats sit where they joined */
+function layout() {
+  pos = []; const rows = new Map();
+  for (const e of colony.events) if (e.cats.length) { if (!rows.has(e.year)) rows.set(e.year, []); rows.get(e.year).push(e); }
+  const most = Math.max(...[...rows.values()].map(r => r.reduce((n, e) => n + e.cats.length + .5, 0)));
+  const wide = Math.max(most * COL, $("tree").clientWidth - LEFT - 20);
+  for (const [y, r] of rows) {
+    const want = e => e.type === "litter" ? (pos[e.dad].x + pos[e.mom].x) / 2 : wide / 2;
+    const items = r.map(e => ({ e, w: e.cats.length * COL + COL / 2, want: want(e) })).sort((a, b) => a.want - b.want);
+    let x = 0; for (const i of items) { i.x = Math.max(x, i.want - i.w / 2); x = i.x + i.w; }
+    let lim = wide; for (const i of items.reverse()) { i.x = Math.min(i.x, lim - i.w); lim = i.x; }
+    for (const i of items) i.e.cats.forEach((c, k) => pos[c] = { x: i.x + COL * (k + .75), y: 44 + y * ROW });
+  }
+  colony.width = LEFT + wide + 20; for (const p of pos) p.x += LEFT;
+}
+const family = i => { const s = new Set([i]), up = k => { const c = colony.cats[k]; for (const p of [c.dad, c.mom]) if (p !== null && !s.has(p)) { s.add(p); up(p); } }; up(i);
+  const down = new Set([i]); for (const c of colony.cats) if (down.has(c.dad) || down.has(c.mom)) { down.add(c.id); s.add(c.id); } return s; };
+
+function draw(fresh) {
+  const ev = colony.events.slice(0, at + 1), now = ev[at], shown = ev.flatMap(e => e.cats), last = colony.events.length - 1;
+  picked = picked.filter(i => shown.includes(i));
+  const fam = picked.map(family), lit = i => !fam.length || fam.some(s => s.has(i)), gone = i => colony.cats[i].died !== null && colony.cats[i].died <= now.year;
+  let lines = "", rows = "", cats = "";
+  for (let y = 0; y <= now.year; y++) rows += `<text x="14" y="${48 + y * ROW}">${y ? "Year " + y : "Start"}</text>`;
+  for (const e of ev) if (e.type === "litter") {
+    const xs = e.cats.map(c => pos[c].x), hx = (Math.min(...xs) + Math.max(...xs)) / 2, hy = pos[e.cats[0]].y - 34, on = fam.length && e.cats.some(lit);
+    for (const [p, k] of [[e.dad, "M"], [e.mom, "F"]]) { const a = pos[p], strong = on && lit(p); lines += `<path class="link ${k} ${strong ? "on" : fam.length ? "dim" : ""}" stroke="var(--c)" d="M${a.x} ${a.y + 12}C${a.x} ${a.y + 60} ${hx} ${hy - 46} ${hx} ${hy}"/>`; }
+    for (const c of e.cats) lines += `<path class="link ${fam.length ? on && lit(c) ? "on" : "dim" : ""}" stroke="var(--soft)" d="M${hx} ${hy}L${pos[c].x} ${pos[c].y - 14}"/>`;
+  }
+  for (const i of shown) { const c = colony.cats[i], p = pos[i];
+    cats += `<g class="cat ${c.sex} ${gone(i) ? "gone" : ""} ${lit(i) ? "" : "dim"} ${picked.includes(i) ? "picked" : ""} ${fresh && now.cats.includes(i) ? "new" : ""}" data-i="${i}" tabindex="0" role="button" aria-label="${name(i)}, ${c.sex === "F" ? "female" : "male"}${gone(i) ? ", died" : ""}" transform="translate(${p.x} ${p.y})"><rect class="ring" x="-21" y="-19" width="42" height="50" rx="8"/><path class="head" d="${HEAD}"/><text y="27">${name(i)}</text></g>`; }
+  const focus = document.activeElement?.dataset?.i, h = 44 + (now.year + 1) * ROW;
+  $("tree").innerHTML = `<svg width="${colony.width}" height="${h}">${rows}${lines}${cats}</svg>`;
+  if (focus) $("tree").querySelector(`[data-i="${focus}"]`)?.focus({ preventScroll: true });
+  if (fresh) $("tree").scrollTop = h;
+  const alive = shown.filter(i => !gone(i));
+  $("alive").textContent = alive.length; $("total").textContent = shown.length;
+  $("mean").textContent = alive.length ? pct(alive.reduce((s, i) => s + Colony.inbreeding(colony, i), 0) / alive.length) : "–";
+  $("when").textContent = `Year ${now.year}`; $("time").max = last; $("time").value = at;
+  $("news").textContent = (now.type === "founders" ? `${now.cats.length} unrelated cats start the colony, which has room for ${colony.room}.` :
+    now.type === "litter" ? `${name(now.mom)} and ${name(now.dad)} have ${many(now.cats.length, "kitten")}${colony.kinship[now.dad][now.mom] ? `, ${now.cats.length > 1 ? "each " : ""}${pct(colony.kinship[now.dad][now.mom])} inbred` : ""}.` :
+    `Year ${now.year} begins. ${now.died.length ? many(now.died.length, "cat") + " died." : "No cats died."}${now.cats.length ? ` ${name(now.cats[0])}, an unrelated male, joins.` : ""}`) + (at === last ? ` The simulation ends here, because ${colony.end}.` : "");
+  $("play").textContent = playing ? "Pause" : at === last ? "Replay" : "Play"; $("back").disabled = !at; $("step").disabled = at === last;
+  details(gone, now.year);
+}
+function details(gone, year) {
+  const c = picked.map(i => colony.cats[i]), about = k => { const n = colony.cats.filter(x => (x.dad === k.id || x.mom === k.id) && pos[x.id] && x.born <= year && $("tree").querySelector(`[data-i="${x.id}"]`)).length;
+    return `<p><b>${name(k.id)}</b>, ${k.sex === "F" ? "female" : "male"}, ${gone(k.id) ? `died in year ${k.died}` : `age ${year - k.born}`}<br>${k.dad === null ? "Unrelated to the others when the colony began or it joined" : `Mother ${name(k.mom)}, father ${name(k.dad)}`}<br>Inbreeding ${pct(Colony.inbreeding(colony, k.id))}, ${many(n, "kitten")}</p>`; };
+  $("ptitle").textContent = c.length === 2 ? "These two cats" : c.length ? "This cat" : "Pick a cat";
+  $("picked").innerHTML = !c.length ? "<p>Click a cat to see its ancestors and descendants. Click a second one to see how they are related.</p>" :
+    (c.length === 2 ? `<p>Closest relationship: <b>${Colony.REL[Colony.relationship(colony.cats, c[0].id, c[1].id)]}</b><br>Kinship ${colony.kinship[c[0].id][c[1].id].toFixed(3)} (0.25 for full siblings whose parents are unrelated)</p>` : "") + c.map(about).join("") + '<p><button type="button" id="clear">Clear</button></p>';
+}
+function go(to, fresh) { at = Math.max(0, Math.min(colony.events.length - 1, to)); if (at === colony.events.length - 1) playing = false; draw(fresh); schedule(); }
+function schedule() { clearTimeout(timer); if (playing) timer = setTimeout(() => go(at + 1, true), +$("speed").value); }
+function pause() { playing = false; }
+function toggle() { if (!playing && at === colony.events.length - 1) at = 0; playing = !playing; draw(); schedule(); }
+function start(seed) { colony = Colony.simulate(seed, +$("mode").value); picked = []; at = 0; playing = true; layout(); history.replaceState(null, "", `#seed=${seed}&mode=${colony.mode}`); draw(true); schedule(); }
+function pick(i) { picked = picked.includes(i) ? picked.filter(x => x !== i) : [...picked, i].slice(-2); draw(); }
+
+$("mode").innerHTML = Colony.MODES.map((m, i) => `<option value="${i}">${m}</option>`).join("");
+for (const [id, cls, t] of [["kf", "F", "Female"], ["km", "M", "Male"], ["kd", "M gone", "Died (outline)"]]) $(id).innerHTML = `<svg class="${cls}" width="28" height="28" viewBox="-14 -14 28 28"><path class="head" d="${HEAD}"/></svg>${t}`;
+$("play").onclick = toggle; $("step").onclick = () => { pause(); go(at + 1, true); }; $("back").onclick = () => { pause(); go(at - 1); };
+$("time").oninput = e => { pause(); go(+e.target.value); }; $("speed").onchange = schedule; $("controls").onsubmit = e => e.preventDefault();
+$("mode").onchange = () => start(colony.seed); $("fresh").onclick = () => start(Math.floor(Math.random() * 1e6));
+$("tree").onclick = e => { const g = e.target.closest(".cat"); if (g) pick(+g.dataset.i); }; $("picked").onclick = e => { if (e.target.id === "clear") { picked = []; draw(); } };
+document.onkeydown = e => { const g = e.target.closest?.(".cat");
+  if (g && e.key === "Enter") pick(+g.dataset.i);
+  else if (e.key === " " && !e.target.closest("button,select,input")) { e.preventDefault(); toggle(); } };
+let resize; window.onresize = () => { clearTimeout(resize); resize = setTimeout(() => { layout(); draw(); }, 150); };
+const q = new URLSearchParams(location.hash.slice(1)), n = (k, d, max) => { const v = parseInt(q.get(k), 10); return v >= 0 && v <= max ? v : d; };
+$("mode").value = n("mode", 0, 4); start(n("seed", 35, 4294967295));
+}
+</script>
+</body>
+</html>

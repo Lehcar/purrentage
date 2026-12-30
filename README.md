@@ -157,6 +157,14 @@ Results are saved in `output/`. Clear that folder before switching to different 
 - **Changes predicted to break genes** are computer guesses. Every cat has many of them. Don't treat one as a diagnosis.
 - **Related to the reference cat?** can show a close relative, but not the exact relationship.
 
+## See the simulation as a family tree
+
+Open [`visualization/index.html`](visualization/index.html) in a browser. It needs no installation or internet connection.
+
+It plays one made-up colony year by year, using the same breeding rules as step 4. You can pause, step forward or back, drag the timeline, and switch between the five breeding scenarios. Click a cat to see its ancestors and descendants, or click two cats to see how they are related.
+
+It shows how inbreeding builds up in a small group. It doesn't use your cats' DNA or show their real family tree.
+
 ## Privacy
 
 Your cats' DNA stays on your computer. Step 2 downloads the cat genome, gene positions and published variant lists; steps 3 and 6 download genomes if they aren't there yet. None of them uploads your data.
@@ -169,6 +177,7 @@ Git ignores `dna/`, `cats.json`, `output/`, `results/` and common DNA file types
 |---|---|
 | `scripts/` | The six steps above, `run_all.sh` and `align_reads.sh`, with their supporting code in `lib/` |
 | `tests/` | The made-up cats and the checks |
+| `visualization/` | The family tree page |
 | `Dockerfile`, `compose.yaml` | The Docker setup |
 | `results/` | Your own reports and saved output (ignored by git, so not included) |
 

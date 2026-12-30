@@ -34,6 +34,8 @@ else echo "SKIP  alignment and step 6: strobealign or bcftools is not installed"
 echo "Relatedness..."; for p in siblings parent_child child_parent_no_ages unrelated; do run $p $p "$S/1_relatedness.sh"; done
 echo "Simulations..."; for p in siblings parent_child child_parent_no_ages; do SECS=15 run $p $p "$S/4_simulate_relationship.sh"; done
 echo "Simulations with known answers..."; mkdir "$T/known"; python3 tests/check_simulation.py "$T/siblings/relationship_sim" "$T/known" || ok=0
+if command -v node > /dev/null; then echo "Family tree page..."; node tests/check_visualization.js "$T/siblings/relationship_sim" || ok=0
+else echo "SKIP  family tree page: node is not installed (only needed for this check)"; fi
 if [ "$MODE" = full ]; then
   echo "Health, gVCFs only..."; RAW=0 run siblings siblings_gvcf "$S/2_health.sh"
   echo "Making raw reads..."; python3 tests/make_test_cats.py reads "$T" "${GENOME[0]}" reference/panel/targets.fa
