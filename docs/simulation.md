@@ -65,7 +65,7 @@ Nobody usually knows which is closer to the group your cats came from, so the si
 
 **The match with the study isn't exact.** The study counted litters shown to have several fathers. The simulation's rate counts litters where the mother mated with two males, and small litters can still end up with one father by chance: a litter of two does so half the time. Simulated colonies therefore have fewer true two-father litters than their rate suggests.
 
-`MIXED` sets the highest rate. `MIXED=0` gives every litter one father, and `MIXED=0.2` is closer to the rural cats.
+`MIXED` sets the highest rate. The default is `MIXED=0.8`. Lower it if you think few litters had two fathers, or use `MIXED=0` to give every litter one father.
 
 ## Births and deaths per year
 
@@ -116,6 +116,33 @@ For births, yes. For inbreeding, not necessarily:
 - **Lowers inbreeding:** the starting cats are assumed to be unrelated and not inbred, which may not be true of a real group.
 
 By the end, living cats average about 10% to 17% inbred, depending on the scenario. For comparison, the kitten of a brother and sister is 25%.
+
+## How much inbred DNA is typical?
+
+"Inbred DNA" here means stretches where a cat's two copies are the same because both came from one shared ancestor.
+
+| The cat's parents are | Expected average | Usual range for one cat | Where the range comes from |
+|---|---|---|---|
+| Unrelated | 0% in theory, about 2% measured | 0% to 11% | **Real cats:** 150 strays in Germany |
+| Half siblings | 12.5% | About 6% to 20% | **Simulation**, not real cats |
+| Full siblings | 25% | About 18% to 33% | **Simulation**, not real cats |
+
+> **What these numbers are based on**
+> - **The 0%, 12.5% and 25% averages are genetic theory**, not simulation results or human data. They follow from each parent passing on a random half of its DNA ([Wright, 1922](https://doi.org/10.1086/279872)), which works the same way in cats, people and other mammals. They assume the siblings' own parents were unrelated and not inbred.
+> - **The unrelated range was measured in real cats** ([Zhang et al., 2022](https://doi.org/10.1038/s41598-022-22155-7)). It is the lowest and highest of 150 strays. Their parents weren't known, so a few may have had related parents.
+> - **The half and full sibling ranges are simulated.** They cover the middle 95% of 4,000 made-up kittens per row, using the published cat recombination map. We found no study that measured this in cats whose parents were known to be siblings.
+
+**Only compare percentages measured the same way.** Studies of ordinary, non-pedigree cats give very different averages, largely because they count different things:
+
+| Study | Average | What it counts |
+|---|---|---|
+| [Zhang et al., 2022](https://doi.org/10.1038/s41598-022-22155-7), German strays | 2% | Mostly longer stretches, 4 Mb on average |
+| [Irving McGrath et al., 2021](https://doi.org/10.3390/genes12101619), UK domestic shorthairs | About 12% | Also very old, short stretches |
+| [Nieto-Blázquez et al., 2024](https://doi.org/10.1371/journal.pone.0308724), domestic cats | 21% | Stretches as short as 0.1 Mb |
+
+Step 1 counts whole 1 Mb windows with almost no differences between a cat's two copies. It misses most shorter stretches, but isn't identical to any of these methods.
+
+**A percentage doesn't tell you who the parents were.** The ranges overlap, so a cat at 19% could have half siblings or full siblings as parents. In a group that has been inbred for generations, smaller amounts also add up, and a cat can reach 25% without its parents being siblings. This isn't rare even outside closed colonies: the UK study found signs of recent inbreeding in 19% of 840 non-pedigree cats.
 
 ## The DNA
 
