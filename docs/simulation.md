@@ -15,7 +15,7 @@ This approach is called *approximate Bayesian computation*. The code is in [`rel
 
 ## The colony
 
-Each simulated colony draws its own settings at random:
+Each simulated colony draws its own settings at random. You can [change them](#changing-the-assumptions):
 
 | Setting | Range |
 |---|---|
@@ -217,9 +217,10 @@ Some rules come from published research. Others are plausible values chosen for 
 | 0% to 80% of litters have a mother who mated with two males | **Published range, in cats:** [Say et al., 1999](https://doi.org/10.1098/rspb.1999.0889). Drawing evenly from the range is our choice |
 | Unrelated cats have matching mitochondrial DNA 1.2% of the time | **Measured for this tool** from 133 complete cat sequences in GenBank. Your area or breed may differ |
 | Males and females are born equally often | Standard genetics |
-| 2 to 5 starting cats, 6 to 12 years, room for 6 to 24 cats | **Our choice** |
-| 1 to 4 kittens per litter on average, at most one litter a year | **Our choice.** Meant to count kittens that survive: see [how this compares with real cats](#how-this-compares-with-real-cats) |
-| 10% of cats die each year, and none live past 10 | **Our choice** |
+| 2 to 5 starting cats, room for 6 to 24 cats | **Our choice.** [You can change these](#changing-the-assumptions) |
+| Colonies run for 6 to 12 years | **Our choice.** [You can change this](#changing-the-assumptions) |
+| 1 to 4 kittens per litter on average, at most one litter a year | **Our choice.** Meant to count kittens that survive: see [how this compares with real cats](#how-this-compares-with-real-cats). [You can change the litter size](#changing-the-assumptions) |
+| 10% of cats die each year, and none live past 10 | **Our choice.** [You can change both](#changing-the-assumptions) |
 | Cats breed from age 1 and are equally fertile until they die | **Our choice** |
 | Starting cats, and males that join, are unrelated and not inbred | **Our choice.** Often untrue of real groups |
 | The five ways of breeding, including how often an outside male joins | **Our choice**, to cover different possibilities |
@@ -253,10 +254,30 @@ Some rules come from published research. Others are plausible values chosen for 
 
 ## Changing the assumptions
 
-The colony settings are in the main loop of `relationship_sim.c`:
+You can change these when you run step 4. The defaults are used for anything you leave out:
 
-```c
-int nf = 2 + ri(4), n = 0, yrs = 6 + ri(7), room = 6 + ri(19), boss = -1; double litter = 1 + u() * 3, two = mixed > 0 ? u() * mixed : 0;
+| Setting | Default | Allowed | Meaning |
+|---|---|---|---|
+| `START_CATS` | `2-5` | Whole numbers, 2 to 50 | Unrelated cats the colony starts with |
+| `COLONY_SIZE` | `6-24` | Whole numbers, 3 to 100 | Most living cats it can hold |
+| `LITTER_SIZE` | `1-4` | 0.1 to 10 | Average kittens per litter |
+| `DEATH_RATE` | `0.1` | 0 to 0.5, one number | Chance that each cat dies in a year |
+| `YEARS_TO_SIMULATE` | `6-12` | Whole numbers, 2 to 30 | How many years the colony breeds |
+| `MAX_AGE` | `10` | Whole number, 5 to 25 | Age at which every cat dies |
+| `MIXED` | `0.8` | 0 to 1, one number | Highest share of litters with two fathers |
+| `MT_MATCH` | `0.012` | 0 to 1, one number | Chance that two unrelated cats have matching mitochondrial DNA |
+
+```bash
+START_CATS=3 COLONY_SIZE=20-40 scripts/4_simulate_relationship.sh
 ```
 
-`ri(n)` gives a random whole number from 0 to n − 1, and `u()` a random number from 0 to 1. The death rule is the line containing `u() < .1`. Run `tests/run_tests.sh quick` after any change, and update the figures in this document.
+- **Ranges:** with `2-5`, each colony draws its own value from the range. A single number, such as `3`, gives every colony the same value. Use a range unless you really know the value, so the odds reflect what you're unsure about.
+- **`COLONY_SIZE` must go higher than `START_CATS`**, or there's no room for kittens.
+- **`YEARS_TO_SIMULATE` must go higher than your cats' age gap**, or no simulated pair could match them.
+- **`LITTER_SIZE` means kittens that survive**, because the simulation has no extra kitten deaths. See [how this compares with real cats](#how-this-compares-with-real-cats).
+- **The settings used are saved** at the top of `simulation.txt`.
+- **The figures in this document use the defaults.** Births, inbreeding and accuracy will differ with other settings.
+
+To see how much your answer depends on a guess, run step 4 with a low and a high value and compare the odds. Each run replaces `simulation.txt`, so copy it first.
+
+The other rules, such as breeding from age 1 and at most one litter a year, are in the main loop of [`relationship_sim.c`](../scripts/lib/relationship_sim.c). If you change the code, run `tests/run_tests.sh quick` and update the figures in this document.

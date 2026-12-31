@@ -2,7 +2,8 @@
  * the two real cats, what is the true relationship? (approximate Bayesian computation;
  * the answers depend on the assumptions about how the colony bred)
  *
- * Usage: relationship_sim TARGETS SEX1 SEX2 SEED SECONDS MINGAP MAXGAP MODE [SAME_MT] [MT_MATCH] [MIXED]
+ * Usage: relationship_sim TARGETS SEX1 SEX2 SEED SECONDS MINGAP MAXGAP MODE [SAME_MT] [MT_MATCH] [MIXED] [START] [ROOM] [LITTER] [DEATHS] [YEARS] [MAX_AGE]
+ *        MODE -1 only checks the settings and prints them.
  *        relationship_sim sample:N ...same...     prints N random pairs with their true relationship, for testing
  * TARGETS   observed.txt from sharing_states.py: 12 window fractions, X match (-1 = none), 5 segment counts.
  *           May hold several lines; each is then compared separately.
@@ -17,6 +18,12 @@
  * MIXED     highest share of litters where the mother mates with two males. Each colony draws its own share from 0 to this;
  *           0 = one father per litter. The default, 0.8, spans the 0-22% of litters with several fathers in rural cats
  *           and 70-83% in urban cats (Say et al. 1999). Each kitten of a mixed litter has either father with equal chance.
+ * START     unrelated starting cats, 2-5 by default. Each colony draws its own number from the range; one number fixes it.
+ * ROOM      most living cats a colony can hold, 6-24 by default, drawn the same way.
+ * LITTER    average litter size, 1-4 by default, drawn the same way; decimals allowed.
+ * DEATHS    chance that a cat dies each year, 0.1 by default.
+ * YEARS     how long the colony runs, 6-12 by default, drawn the same way as START.
+ * MAX_AGE   age at which every cat dies, 10 by default.
  *
  * Output: "PAIR target distance relationship" for the closest pairs, "TOTAL relationship pairs" (before looking
  * at any DNA) and "ELIGIBLE pairs" (after the mitochondrial filter).
@@ -39,11 +46,12 @@ static const int MB[19] = {242,171,143,208,155,150,145,223,161,118,90,97,97,63,6
 static const double CM[19] = {414.6,315.8,275.5,305.4,267.2,278.0,276.0,424.1,244.0,231.5,208.5,199.6,216.5,204.9,159.6,126.9,158.3,157.1,109.0};
 #define FEMALE_MAP 5857.0
 #define MALE_MAP 3415.0
-enum { MAXC = 400, ML = 520, MALE = 0, FEMALE = 1 };
+enum { MAXC = 2000, ML = 520, MALE = 0, FEMALE = 1 };
 static int L, A0, first[ML];                 /* loci, autosomal loci, 1 = first on its chromosome */
 static double cross[2][ML];                  /* chance of a switch before this locus, by sex of the parent */
 typedef struct { int dad, mom, sex, year, mt; uint8_t h[2][ML]; } Cat;
 static Cat c[MAXC];
+static int lines;                            /* unrelated cats so far in this colony; each gets its own pair of DNA labels */
 
 static void genome(void) {
     double by_sex = 2 / (FEMALE_MAP + MALE_MAP);
@@ -74,7 +82,8 @@ static void born(int i, int d, int m, int y) {
 static void unrelated(int i, int sex, int year, double mt_match) {
     c[i].dad = c[i].mom = -1 - i; c[i].year = year; c[i].sex = sex;
     c[i].mt = u() < sqrt(mt_match) ? 0 : i + 1;      /* one common type, the rest rare: two cats match with chance mt_match */
-    for (int l = 0; l < L; l++) { c[i].h[0][l] = 2 * i % 254; c[i].h[1][l] = l >= A0 && sex == MALE ? 255 : (2 * i + 1) % 254; }
+    int k = 2 * lines++;                      /* at most 50 starting cats and 30 that join, so labels stay below 255 */
+    for (int l = 0; l < L; l++) { c[i].h[0][l] = k; c[i].h[1][l] = l >= A0 && sex == MALE ? 255 : k + 1; }
 }
 
 enum { PC, FS, HSM, HSF, GP, FAU, HAU, OTHER, NREL };
@@ -149,6 +158,17 @@ static void keep(Hit *h, int *n, int cap, float d, int r) {
     h[i] = (Hit){d, r};
 }
 
+/* read a setting and refuse anything else: ONE number (or ONE_WHOLE), or a range such as "2-5" (DECIMAL or WHOLE numbers) */
+enum { ONE, ONE_WHOLE, DECIMAL, WHOLE };
+static void range(const char *name, const char *text, double min, double max, int kind, double *r) {
+    char *e; r[0] = r[1] = strtod(text, &e); int ok = e != text;
+    if (ok && kind > ONE_WHOLE && *e == '-') { const char *p = e + 1; r[1] = strtod(p, &e); ok = e != p; }
+    if (ok && !*e && r[0] >= min && r[1] <= max && r[0] <= r[1] && ((kind != WHOLE && kind != ONE_WHOLE) || (r[0] == floor(r[0]) && r[1] == floor(r[1])))) return;
+    fprintf(stderr, "%s=%s is not valid: use %s from %g to %g%s\n", name, text, kind == WHOLE || kind == ONE_WHOLE ? "a whole number" : "a number", min, max,
+            kind <= ONE_WHOLE ? "" : ", or a range of them, lowest first (for example 3-4)");
+    exit(2);
+}
+
 int main(int ac, char **av) {
     if (ac < 9) { fprintf(stderr, "usage: see top of relationship_sim.c\n"); return 2; }
     int sample = strncmp(av[1], "sample:", 7) ? 0 : atoi(av[1] + 7), nt = 0;
@@ -167,21 +187,41 @@ int main(int ac, char **av) {
         if (!nt) { fprintf(stderr, "empty observed file\n"); return 1; }
     }
     int s1 = av[2][0] == 'F', s2 = av[3][0] == 'F', g0 = atoi(av[6]), g1 = atoi(av[7]), mode = atoi(av[8]);
-    int same_mt = ac > 9 ? atoi(av[9]) : 0; double secs = atof(av[5]), mt_match = ac > 10 ? atof(av[10]) : .012, mixed = ac > 11 ? atof(av[11]) : .8;
+    int same_mt = ac > 9 ? atoi(av[9]) : 0; double secs = atof(av[5]), mm[2], mx[2], st[2], rm[2], lt[2], dr[2], yr[2], ma[2];
+    range("MT_MATCH", ac > 10 ? av[10] : "0.012", 0, 1, ONE, mm);
+    range("MIXED", ac > 11 ? av[11] : "0.8", 0, 1, ONE, mx);
+    range("START_CATS", ac > 12 ? av[12] : "2-5", 2, 50, WHOLE, st);
+    range("COLONY_SIZE", ac > 13 ? av[13] : "6-24", 3, 100, WHOLE, rm);
+    range("LITTER_SIZE", ac > 14 ? av[14] : "1-4", .1, 10, DECIMAL, lt);
+    range("DEATH_RATE", ac > 15 ? av[15] : "0.1", 0, .5, ONE, dr);
+    range("YEARS_TO_SIMULATE", ac > 16 ? av[16] : "6-12", 2, 30, WHOLE, yr);
+    range("MAX_AGE", ac > 17 ? av[17] : "10", 5, 25, ONE_WHOLE, ma);
+    int gap = g0 > 0 ? g0 : g1 < 0 ? -g1 : 0;       /* kittens are born from year 1 on */
+    if (yr[1] <= gap) { fprintf(stderr, "YEARS_TO_SIMULATE must go above %d, the age gap between your cats\n", gap); return 2; }
+    if (rm[1] <= st[0]) { fprintf(stderr, "COLONY_SIZE must allow more cats than START_CATS, or no kittens can be born\n"); return 2; }
+    if (mode < 0) {
+        printf("Colony settings:");
+        const char *name[] = {"START_CATS", "COLONY_SIZE", "LITTER_SIZE", "DEATH_RATE", "YEARS_TO_SIMULATE", "MAX_AGE", "MIXED", "MT_MATCH"}; double *r[] = {st, rm, lt, dr, yr, ma, mx, mm};
+        for (int k = 0; k < 8; k++) { printf(" %s=%g", name[k], r[k][0]); if (r[k][0] != r[k][1]) printf("-%g", r[k][1]); }
+        puts("");
+        return 0;
+    }
+    double mt_match = mm[0], mixed = mx[0], death = dr[0]; int max_age = ma[0];
     s = atoll(av[4]) * 7919 + 12345; for (int i = 0; i < 50; i++) rn();
     genome();
     int cap = nt ? 60000 / nt : 1; if (cap < 3000) cap = 3000;
     Hit *hits = malloc(sizeof(Hit) * cap * (nt ? nt : 1)); int *nh = calloc(nt + 1, sizeof(int));
     long tot[NREL] = {0}, eligible = 0; int printed = 0; time_t t0 = time(0);
     while (sample ? printed < sample : time(0) - t0 < secs) {
-        int nf = 2 + ri(4), n = 0, yrs = 6 + ri(7), room = 6 + ri(19), boss = -1; double litter = 1 + u() * 3, two = mixed > 0 ? u() * mixed : 0;
-        char alive[MAXC]; memset(alive, 1, sizeof alive);
+        int nf = st[0] + ri(st[1] - st[0] + 1), n = 0, yrs = yr[0] + ri(yr[1] - yr[0] + 1), room = rm[0] + ri(rm[1] - rm[0] + 1), boss = -1;
+        double litter = lt[0] + u() * (lt[1] - lt[0]), two = mixed > 0 ? u() * mixed : 0;
+        char alive[MAXC]; memset(alive, 1, sizeof alive); lines = 0;
         for (; n < nf; n++) unrelated(n, n < 2 ? n : ri(2), 0, mt_match);
         for (int y = 1; y <= yrs; y++) {
             int M[MAXC], F[MAXC], nm = 0, nfm = 0, pop = 0;
-            if (mode == 3 && n < 120 && u() < .3) unrelated(n++, MALE, y - 2, mt_match);
+            if (mode == 3 && n < MAXC - 1 && u() < .3) unrelated(n++, MALE, y - 2, mt_match);
             for (int i = 0, n0 = n; i < n0; i++) {
-                if (alive[i] && (y - c[i].year > 9 || u() < .1)) alive[i] = 0;
+                if (alive[i] && (y - c[i].year >= max_age || u() < death)) alive[i] = 0;
                 if (!alive[i]) continue;
                 pop++; if (y - c[i].year < 1) continue;
                 if (c[i].sex == FEMALE) F[nfm++] = i; else M[nm++] = i;

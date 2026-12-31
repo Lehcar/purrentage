@@ -31,4 +31,14 @@ def litter(mixed):
     return out.count("half_sibling_same_mother"), out.count("full_sibling")
 one, two = litter("0"), litter("0.8")
 check("litters have two fathers only when allowed", one[0] == 0 and one[1] > 0 and two[0] > 0, f"half-sibling littermates: {one[0]} with MIXED=0, {two[0]} of {sum(two)} with 0.8")
+# the colony settings: MIXED START_CATS COLONY_SIZE LITTER_SIZE DEATH_RATE YEARS_TO_SIMULATE MAX_AGE
+def colony(*x, target="sample:400", mode="0"):
+    return subprocess.run([SIM, target, "F", "M", "5", "0", "0", "4", mode, "0", "0.012", *x], capture_output=True, text=True)
+usual = ["0.8", "2-5", "6-24", "1-4", "0.1", "6-12", "10"]; base = colony().stdout
+check("the documented colony settings are the defaults", base and colony(*usual).stdout == base, " ".join(usual))
+for i, name, new in ((1, "START_CATS", "8"), (2, "COLONY_SIZE", "30-40"), (3, "LITTER_SIZE", "2.5"), (4, "DEATH_RATE", "0.3"), (5, "YEARS_TO_SIMULATE", "15-20"), (6, "MAX_AGE", "15")):
+    out = colony(*usual[:i], new, *usual[i + 1:]).stdout; check(f"{name} can be changed", out and out != base, f"{usual[i]} to {new}")
+wrong = [(1, "5-2"), (1, "1"), (1, "2.5"), (2, "abc"), (2, "2-5x"), (3, "0"), (4, "0.9"), (4, "0.1-0.2"), (0, "2"), (1, "30"), (5, "40"), (6, "5-10"), (6, "9.5")]
+passed = [w for i, w in wrong if colony(*usual[:i], w, *usual[i + 1:], target=W + "/known_pairs.txt", mode="-1").returncode != 2]
+check("wrong colony settings are refused", not passed, f"accepted: {passed}" if passed else f"{len(wrong)} tried")
 sys.exit(bool(bad))

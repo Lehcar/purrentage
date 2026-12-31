@@ -131,6 +131,18 @@ Results are saved in `output/`. Clear that folder before switching to different 
 - `SAME_MT=1 scripts/4_simulate_relationship.sh` tells the simulation that step 3 found matching mitochondrial DNA.
 - `MT_MATCH=0.12` changes the chance that two unrelated cats match. The default, 0.012, comes from comparing 133 complete cat mitochondrial genomes in GenBank. Use a higher value if your cats come from an area or breed where one maternal line is common.
 - `MIXED=0.8` is the highest share of litters with two fathers. This is the default, and it covers both rural and crowded urban cats. Use a lower number for fewer, or `0` to give every litter one father.
+- Step 4 also lets you describe the colony, if you know something about it. These are the defaults:
+
+  | Setting | Default | Meaning |
+  |---|---|---|
+  | `START_CATS` | `2-5` | Unrelated cats the group started with |
+  | `COLONY_SIZE` | `6-24` | Max cats living there at once |
+  | `LITTER_SIZE` | `1-4` | Average kittens per litter that survive |
+  | `DEATH_RATE` | `0.1` | Chance that a cat dies each year |
+  | `YEARS_TO_SIMULATE` | `6-12` | How long the group has been breeding |
+  | `MAX_AGE` | `10` | Age no cat lives past |
+
+  For example, `START_CATS=3 COLONY_SIZE=20-40 scripts/4_simulate_relationship.sh`. With Docker, put `-e` before each one: `docker compose run --rm -e START_CATS=3 -e COLONY_SIZE=20-40 purrentage scripts/4_simulate_relationship.sh`. [More about these settings](docs/simulation.md#changing-the-assumptions).
 
 ### Run it with Claude
 

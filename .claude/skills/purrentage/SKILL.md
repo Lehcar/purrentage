@@ -80,6 +80,7 @@ Use the first block of results (`cutoffs opp>0.01`) and its summary line, which 
 - The main figure is **after DNA**, at the closest 0.02%.
 - Give a range across the five breeding scenarios, not one number. Say when they disagree.
 - The odds depend on assumed litter sizes, death rates and colony sizes. The split between same mother and same father is especially sensitive to them.
+- If the user knows something about the group, those can be set with `START_CATS`, `COLONY_SIZE`, `LITTER_SIZE`, `DEATH_RATE`, `YEARS_TO_SIMULATE`, `MAX_AGE` and `MIXED` (see "Changing the assumptions" in `docs/simulation.md`). Otherwise keep the defaults, and never adjust them to get a preferred answer. The settings used are on the second line of the file.
 
 ### `mitochondria.txt`
 
