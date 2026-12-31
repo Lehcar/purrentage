@@ -11,7 +11,7 @@ In such a group, the usual rules break down. Inbred half siblings can share as m
 
 This approach is called *approximate Bayesian computation*. The code is in [`relationship_sim.c`](../scripts/lib/relationship_sim.c) (steps 1 to 3) and [`relationship_summary.py`](../scripts/lib/relationship_summary.py) (steps 3 and 4).
 
-> **The colony rules below are assumptions, not measurements.** Litter size, death rate, colony size and the number of starting cats were chosen as plausible values. They were not fitted to a real colony, and the odds depend on them.
+> **The colony rules below are assumptions, not measurements.** Litter size, death rate, colony size and the number of starting cats were chosen as plausible values. They were not fitted to a real colony, and the odds depend on them. See [Assumptions](#assumptions) and [Caveats](#caveats).
 
 ## The colony
 
@@ -180,12 +180,49 @@ When it claimed at least 80% confidence, it was right 93% to 97% of the time. Wh
 
 These tests used a female and a male with a 4-year age gap. They also used colonies bred by the same rules, so they show the method works **if the assumptions hold**. They can't show that the assumptions fit a real group. The standard test run checks only the random fathers scenario.
 
-## Limits
+## Assumptions
+
+Some rules come from published research. Others are plausible values chosen for this tool, with no study behind the exact numbers.
+
+| Assumption | Basis |
+|---|---|
+| Kittens inherit DNA in long stretches, at cat-specific rates that differ between mothers and fathers | **Published, in cats:** [Li et al., 2016](https://doi.org/10.1534/g3.116.028746) |
+| 0% to 80% of litters have a mother who mated with two males | **Published range, in cats:** [Say et al., 1999](https://doi.org/10.1098/rspb.1999.0889). Drawing evenly from the range is our choice |
+| Unrelated cats have matching mitochondrial DNA 1.2% of the time | **Measured for this tool** from 133 complete cat sequences in GenBank. Your area or breed may differ |
+| Males and females are born equally often | Standard genetics |
+| 2 to 5 starting cats, 6 to 12 years, room for 6 to 24 cats | **Our choice** |
+| 1 to 4 kittens per litter on average, at most one litter a year | **Our choice.** Meant to count kittens that survive: see [how this compares with real cats](#how-this-compares-with-real-cats) |
+| 10% of cats die each year, and none live past 10 | **Our choice** |
+| Cats breed from age 1 and are equally fertile until they die | **Our choice** |
+| Starting cats, and males that join, are unrelated and not inbred | **Our choice.** Often untrue of real groups |
+| The five ways of breeding, including how often an outside male joins | **Our choice**, to cover different possibilities |
+
+## Caveats
+
+**About the method**
+
+- **The odds are estimates, not proof.** Comparing explanations through summary figures, as this does, can favor the wrong one. [Robert et al. (2011)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3174657) advise treating such results as exploratory.
+- **It hasn't been tested on real cats with a known family tree.** The [accuracy figures](#how-well-it-works) come from simulated cats that follow the same rules, so real accuracy could be lower.
+- **It always gives an answer.** It assumes both cats were born in the same small colony, and has no result for "unrelated".
+- **The odds shift with the assumptions.** In one test, allowing colonies to run for up to 20 years instead of 12 moved the odds of half siblings by up to about 7 percentage points.
+- **They also shift between runs.** Expect a few points of difference even with the same settings. Don't read much into small gaps.
+
+**About the colonies**
 
 - **Only for small, inbred groups.** Don't use it for cats from a large, mixed population.
+- **One closed history.** It can't represent cats from two separate groups, or starting cats that were already related.
 - **Simplified lives.** There are no seasons, no extra kitten deaths, no litters with three or more fathers and no higher risk for older cats. When room runs out, older females get their litters first.
-- **Closed history.** It can't represent cats from two separate groups, or starting cats that were already related.
-- **Rough odds.** Treat them as a guide to which relationships fit best, not as exact probabilities.
+
+**About the DNA**
+
+- **Simulated DNA is perfect.** Real sequencing has errors and gaps, which the simulation doesn't copy.
+- **Fine detail is lost.** DNA is tracked in 5 Mb blocks, so shorter shared stretches are missed.
+- **Reshuffling is simplified.** Each switch between a parent's two copies happens independently. In real animals, one switch makes another nearby less likely.
+
+**About your cats**
+
+- **A wrong age or sex gives wrong odds**, because only simulated pairs that match them are counted.
+- **Other relatives' DNA would help more than more simulation.** DNA from a parent or littermate can settle what two cats alone can't.
 
 ## Changing the assumptions
 
