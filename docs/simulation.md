@@ -278,6 +278,6 @@ START_CATS=3 COLONY_SIZE=20-40 scripts/4_simulate_relationship.sh
 - **The settings used are saved** at the top of `simulation.txt`.
 - **The figures in this document use the defaults.** Births, inbreeding and accuracy will differ with other settings.
 
-To see how much your answer depends on a guess, run step 4 with a low and a high value and compare the odds. Each run replaces `simulation.txt`, so copy it first.
+To see how much your answer depends on a guess, run step 4 with a low and a high value and compare the odds. The newest result is always `simulation.txt`. Earlier ones are kept beside it, named by date and time, such as `simulation_20270115-093000.txt`.
 
 The other rules, such as breeding from age 1 and at most one litter a year, are in the main loop of [`relationship_sim.c`](../scripts/lib/relationship_sim.c). If you change the code, run `tests/run_tests.sh quick` and update the figures in this document.

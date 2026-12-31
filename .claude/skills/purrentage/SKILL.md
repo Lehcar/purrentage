@@ -53,6 +53,26 @@ If aligned reads are missing, tell the user where the file should go (`dna/`, ne
 - **Set `SAME_MT=1` for step 4** only if step 3 found no differences. `run_all.sh` does this itself.
 - `RAW=0` makes step 2 skip the raw reads.
 
+### Settings for step 4
+
+If the user knows something about the group the cats came from, turn it into these settings. Keep the default for anything they don't know, and never adjust one to get a preferred answer.
+
+| Setting | Default | Allowed | What the user might say |
+|---|---|---|---|
+| `START_CATS` | `2-5` | 2 to 50, whole numbers | "It began with 3 cats" (only count unrelated ones) |
+| `COLONY_SIZE` | `6-24` | 3 to 100, whole numbers. Must go higher than `START_CATS` | "Never more than 20 at once" |
+| `LITTER_SIZE` | `1-4` | 0.1 to 10 | "Two or three kittens survived from each litter" (survivors, not births) |
+| `YEARS_TO_SIMULATE` | `6-12` | 2 to 30, whole numbers. Must go higher than the cats' age gap | "They'd been breeding for about 10 years" |
+| `DEATH_RATE` | `0.1` | 0 to 0.5, one number | "About a fifth died each year" is `0.2` |
+| `MAX_AGE` | `10` | 5 to 25, one whole number | "None lived past 12" |
+| `MIXED` | `0.8` | 0 to 1, one number | The highest share of litters with two fathers. `0` means one father each |
+| `MT_MATCH` | `0.012` | 0 to 1, one number | Chance that unrelated cats have matching mitochondrial DNA. Only matters with `SAME_MT=1` |
+
+- The first four take a range (`8-12`) or one number. For "about 10", use a range.
+- **Earlier results are kept.** The newest is always `simulation.txt`. Step 4 renames the one before it by date and time, such as `simulation_20270115-093000.txt`, so there's no need to copy it. Tell the user where it is, and compare the two if they changed a setting.
+- Example: `START_CATS=3 YEARS_TO_SIMULATE=8-12 scripts/4_simulate_relationship.sh`. With Docker, each setting needs its own `-e`: `docker compose run --rm -e START_CATS=3 -e YEARS_TO_SIMULATE=8-12 purrentage scripts/4_simulate_relationship.sh`.
+- Tell the user which settings you used and what each one was based on.
+
 If something looks broken, run `tests/run_tests.sh quick` (about 4 minutes, no downloads, no real cat's DNA). Look for `ALL CHECKS PASSED`.
 
 ## 3. Read the results
@@ -80,7 +100,7 @@ Use the first block of results (`cutoffs opp>0.01`) and its summary line, which 
 - The main figure is **after DNA**, at the closest 0.02%.
 - Give a range across the five breeding scenarios, not one number. Say when they disagree.
 - The odds depend on assumed litter sizes, death rates and colony sizes. The split between same mother and same father is especially sensitive to them.
-- If the user knows something about the group, those can be set with `START_CATS`, `COLONY_SIZE`, `LITTER_SIZE`, `DEATH_RATE`, `YEARS_TO_SIMULATE`, `MAX_AGE` and `MIXED` (see "Changing the assumptions" in `docs/simulation.md`). Otherwise keep the defaults, and never adjust them to get a preferred answer. The settings used are on the second line of the file.
+- The settings used are on the second line of the file. `SAME_MT` isn't listed there, so say whether you used it.
 
 ### `mitochondria.txt`
 

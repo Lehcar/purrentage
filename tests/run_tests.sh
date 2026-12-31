@@ -33,6 +33,8 @@ if command -v strobealign > /dev/null && command -v bcftools > /dev/null; then
 else echo "SKIP  alignment and step 6: strobealign or bcftools is not installed"; fi
 echo "Relatedness..."; for p in siblings parent_child child_parent_no_ages unrelated; do run $p $p "$S/1_relatedness.sh"; done
 echo "Simulations..."; for p in siblings parent_child child_parent_no_ages; do SECS=15 run $p $p "$S/4_simulate_relationship.sh"; done
+cp "$T/siblings/simulation.txt" "$T/first.txt"; SECS=2 run siblings siblings "$S/4_simulate_relationship.sh"; kept=$(ls "$T"/siblings/simulation_*.txt)
+if cmp -s "$T/first.txt" "$kept"; then echo "PASS  step 4 keeps the previous result"; else echo "FAIL  step 4 lost the previous result"; ok=0; fi; mv "$kept" "$T/siblings/simulation.txt"
 echo "Simulations with known answers..."; mkdir "$T/known"; python3 tests/check_simulation.py "$T/siblings/relationship_sim" "$T/known" || ok=0
 if [ "$MODE" = full ]; then
   echo "Health, gVCFs only..."; RAW=0 run siblings siblings_gvcf "$S/2_health.sh"

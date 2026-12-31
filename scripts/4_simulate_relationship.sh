@@ -22,6 +22,8 @@ if [ "$GAP_MIN" = "$GAP_MAX" ]; then
   elif [ "$GAP_MIN" -gt 0 ]; then ages="Age gap used: $GAP_MIN year(s) ($CAT1 older than $CAT2, from cats.json)"
   else ages="Age gap used: ${GAP_MIN#-} year(s) ($CAT2 older than $CAT1, from cats.json)"; fi
 else ages="Ages not given for both cats: allowed an age gap of up to $GAP_MAX years either way"; fi
+# keep the previous result, named by when it was made
+if [ -s "$OUT/simulation.txt" ]; then old=simulation_$(date -r "$OUT/simulation.txt" +%Y%m%d-%H%M%S).txt; mv "$OUT/simulation.txt" "$OUT/$old"; echo "Previous result kept as $old" >&2; fi
 { echo "$ages"; echo "$settings"
   python3 "$LIB/relationship_summary.py" "random fathers" "$D"/0.*
   python3 "$LIB/relationship_summary.py" "a new dominant male each year" "$D"/1.*
