@@ -130,6 +130,7 @@ Results are saved in `output/`. Clear that folder before switching to different 
 - `RAW=0 scripts/2_health.sh` skips the raw reads.
 - `SAME_MT=1 scripts/4_simulate_relationship.sh` tells the simulation that step 3 found matching mitochondrial DNA.
 - `MT_MATCH=0.12` changes the chance that two unrelated cats match. The default, 0.012, comes from comparing 133 complete cat mitochondrial genomes in GenBank. Use a higher value if your cats come from an area or breed where one maternal line is common.
+- `MIXED=0.2` changes the highest share of litters with two fathers. The default, 0.8, covers both rural and crowded urban cats. `0` gives every litter one father.
 
 ### Run it with Claude
 
@@ -206,6 +207,7 @@ Git ignores `dna/`, `cats.json`, `output/`, `results/` and common DNA file types
 - Standard genome and its genes: [NCBI, GCF_018350175.1](https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_018350175.1/) (Fca126)
 - Published variants: [OMIA, Online Mendelian Inheritance in Animals](https://omia.org/)
 - Domestic cat recombination rates for each chromosome (~1.9 cM/Mb sex-averaged, ~2.51 cM/Mb female, ~1.47 cM/Mb male, ~0.85 cM/Mb on X outside the pseudoautosomal region): Li et al. (2016), *A High-Resolution SNP Array-Based Linkage Map Anchors a New Domestic Cat Draft Genome Assembly and Provides Detailed Patterns of Recombination*, *G3: Genes|Genomes|Genetics* 6(6):1607–1616 ([doi:10.1534/g3.116.028746](https://doi.org/10.1534/g3.116.028746)), consistent with the earlier microsatellite map of Menotti-Raymond et al. (2009), *Genomics* (4,370 cM autosomal total).
+- How often litters have more than one father (0–22% rural, 70–83% urban): Say, Pontier and Natoli (1999), *High variation in multiple paternity of domestic cats (Felis catus L.) in relation to environmental conditions*, *Proceedings of the Royal Society B* 266(1433):2071–2074 ([doi:10.1098/rspb.1999.0889](https://doi.org/10.1098/rspb.1999.0889)).
 
 The scripts and reports were written with [Claude Code](https://claude.com/claude-code).
 

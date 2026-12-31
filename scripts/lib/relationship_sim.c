@@ -2,7 +2,7 @@
  * the two real cats, what is the true relationship? (approximate Bayesian computation;
  * the answers depend on the assumptions about how the colony bred)
  *
- * Usage: relationship_sim TARGETS SEX1 SEX2 SEED SECONDS MINGAP MAXGAP MODE [SAME_MT] [MT_MATCH]
+ * Usage: relationship_sim TARGETS SEX1 SEX2 SEED SECONDS MINGAP MAXGAP MODE [SAME_MT] [MT_MATCH] [MIXED]
  *        relationship_sim sample:N ...same...     prints N random pairs with their true relationship, for testing
  * TARGETS   observed.txt from sharing_states.py: 12 window fractions, X match (-1 = none), 5 segment counts.
  *           May hold several lines; each is then compared separately.
@@ -14,6 +14,9 @@
  * MT_MATCH  chance that two unrelated founders have matching mitochondrial DNA. The default, 0.012, is for a complete match
  *           across the whole molecule: 1.2% of pairs among 133 complete cat genomes in GenBank (December 2026).
  *           For a short control-region test use about 0.12 (Grahn et al. 2011).
+ * MIXED     highest share of litters where the mother mates with two males. Each colony draws its own share from 0 to this;
+ *           0 = one father per litter. The default, 0.8, spans the 0-22% of litters with several fathers in rural cats
+ *           and 70-83% in urban cats (Say et al. 1999). Each kitten of a mixed litter has either father with equal chance.
  *
  * Output: "PAIR target distance relationship" for the closest pairs, "TOTAL relationship pairs" (before looking
  * at any DNA) and "ELIGIBLE pairs" (after the mitochondrial filter).
@@ -164,14 +167,14 @@ int main(int ac, char **av) {
         if (!nt) { fprintf(stderr, "empty observed file\n"); return 1; }
     }
     int s1 = av[2][0] == 'F', s2 = av[3][0] == 'F', g0 = atoi(av[6]), g1 = atoi(av[7]), mode = atoi(av[8]);
-    int same_mt = ac > 9 ? atoi(av[9]) : 0; double secs = atof(av[5]), mt_match = ac > 10 ? atof(av[10]) : .012;
+    int same_mt = ac > 9 ? atoi(av[9]) : 0; double secs = atof(av[5]), mt_match = ac > 10 ? atof(av[10]) : .012, mixed = ac > 11 ? atof(av[11]) : .8;
     s = atoll(av[4]) * 7919 + 12345; for (int i = 0; i < 50; i++) rn();
     genome();
     int cap = nt ? 60000 / nt : 1; if (cap < 3000) cap = 3000;
     Hit *hits = malloc(sizeof(Hit) * cap * (nt ? nt : 1)); int *nh = calloc(nt + 1, sizeof(int));
     long tot[NREL] = {0}, eligible = 0; int printed = 0; time_t t0 = time(0);
     while (sample ? printed < sample : time(0) - t0 < secs) {
-        int nf = 2 + ri(4), n = 0, yrs = 6 + ri(7), room = 6 + ri(19), boss = -1; double litter = 1 + u() * 3;
+        int nf = 2 + ri(4), n = 0, yrs = 6 + ri(7), room = 6 + ri(19), boss = -1; double litter = 1 + u() * 3, two = mixed > 0 ? u() * mixed : 0;
         char alive[MAXC]; memset(alive, 1, sizeof alive);
         for (; n < nf; n++) unrelated(n, n < 2 ? n : ri(2), 0, mt_match);
         for (int y = 1; y <= yrs; y++) {
@@ -186,13 +189,17 @@ int main(int ac, char **av) {
             if (!nm || !nfm) break;
             if (mode != 2 || boss < 0 || !alive[boss]) boss = M[ri(nm)];
             for (int f = 0; f < nfm; f++) {
-                int d = mode == 1 || mode == 2 ? boss : M[ri(nm)];
+                int d = mode == 1 || mode == 2 ? boss : M[ri(nm)], ok[MAXC], nok = 0, d2;
                 if (mode == 4) {
-                    int ok[MAXC], k = 0;
-                    for (int i = 0; i < nm; i++) if (rel(M[i], F[f]) > HSF) ok[k++] = M[i];
-                    if (k) d = ok[ri(k)];
+                    for (int i = 0; i < nm; i++) if (rel(M[i], F[f]) > HSF) ok[nok++] = M[i];
+                    if (nok) d = ok[ri(nok)];
                 }
-                for (int k = (int)(litter + u()); k > 0 && pop < room && n < MAXC - 1; k--, pop++) born(n++, d, F[f], y);
+                d2 = d;
+                if (two > 0 && u() < two) {              /* a second father, if there is another suitable male */
+                    const int *from = nok ? ok : M; int k = nok ? nok : nm;
+                    if (k > 1) while (d2 == d) d2 = from[ri(k)];
+                }
+                for (int k = (int)(litter + u()); k > 0 && pop < room && n < MAXC - 1; k--, pop++) born(n++, d2 != d && ri(2) ? d2 : d, F[f], y);
             }
         }
         for (int v = 0; v < n; v++) {

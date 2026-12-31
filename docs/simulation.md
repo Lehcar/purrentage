@@ -23,13 +23,14 @@ Each simulated colony draws its own settings at random:
 | Length | 6 to 12 years |
 | Room | 6 to 24 living cats |
 | Average litter size | 1 to 4 kittens (2.5 on average across colonies) |
+| Litters where the mother mates with two males | 0% to 80% |
 
 ### What happens each year
 
 1. **An outside male may join**, in one of the five scenarios only.
 2. **Deaths.** Every cat has a 10% chance of dying, whatever its age. Any cat that reaches 10 years old dies.
 3. **Check for parents.** Cats can breed from age 1. If there is no adult male or no adult female, the colony stops there.
-4. **Births.** Each adult female has at most one litter, with one father. Its size is the colony's average, rounded up or down at random. Births stop when the colony is full, so a litter may be cut short or not happen at all.
+4. **Births.** Each adult female has at most one litter, with one or [two fathers](#litters-with-two-fathers). Its size is the colony's average, rounded up or down at random. Births stop when the colony is full, so a litter may be cut short or not happen at all.
 
 Each kitten has an equal chance of being male or female.
 
@@ -37,13 +38,34 @@ Each kitten has an equal chance of being male or female.
 
 Nobody usually knows how a real group bred, so step 4 runs five scenarios and reports each one separately:
 
-| Scenario | Who fathers each litter |
+| Scenario | Who the mother mates with first |
 |---|---|
 | Random fathers | Any adult male, picked at random for each litter |
-| A new dominant male each year | One male fathers every litter that year |
-| One long-term dominant male | One male fathers every litter until he dies |
+| A new dominant male each year | The same male for every litter that year |
+| One long-term dominant male | The same male for every litter until he dies |
 | Random fathers, and an unrelated male sometimes joins | Any adult male. A new, unrelated 2-year-old male joins in about 3 years out of 10 |
 | Random fathers, avoiding close relatives | Any adult male who is not the female's parent, son, or full or half brother, if there is one |
+
+### Litters with two fathers
+
+Female cats can have kittens by several males in one litter. **The rate** is the share of litters where the mother mates with two males. Each colony draws its own rate at random, from 0% to 80%.
+
+That range comes from a DNA study of 312 kittens and their mothers in two real populations ([Say et al., 1999](https://doi.org/10.1098/rspb.1999.0889)):
+
+| Population | Litters with more than one father |
+|---|---|
+| Rural (234 cats per km²) | 0–22% |
+| Crowded urban (2,091 cats per km²) | 70–83% |
+
+Nobody usually knows which is closer to the group your cats came from, so the simulation covers both.
+
+- **Who the second father is:** picked at random from the other suitable males. If there isn't one, the litter has one father.
+- **Which kittens are his:** each kitten has an equal chance of either father.
+- **Dominant males:** the rate applies in all five scenarios, so a dominant male fathers most kittens rather than all of them.
+
+**The match with the study isn't exact.** The study counted litters shown to have several fathers. The simulation's rate counts litters where the mother mated with two males, and small litters can still end up with one father by chance: a litter of two does so half the time. Simulated colonies therefore have fewer true two-father litters than their rate suggests.
+
+`MIXED` sets the highest rate. `MIXED=0` gives every litter one father, and `MIXED=0.2` is closer to the rural cats.
 
 ## Births and deaths per year
 
@@ -148,20 +170,20 @@ If a pair is related in more than one way, which is common in inbred groups, it 
 
 | Scenario | Right answer ranked first | Always guessing the most common |
 |---|---|---|
-| Random fathers | 79% | 29% |
-| A new dominant male each year | 76% | 38% |
-| One long-term dominant male | 85% | 35% |
-| An unrelated male sometimes joins | 74% | 34% |
-| Avoiding close relatives | 78% | 28% |
+| Random fathers | 80% | 32% |
+| A new dominant male each year | 78% | 36% |
+| One long-term dominant male | 80% | 25% |
+| An unrelated male sometimes joins | 80% | 34% |
+| Avoiding close relatives | 70% | 27% |
 
-When it claimed at least 80% confidence, it was right 92% to 98% of the time. When less sure, it was right about as often as it claimed, or somewhat more often: when avoiding close relatives, it claimed 59% and was right 70% of the time.
+When it claimed at least 80% confidence, it was right 93% to 97% of the time. When less sure, it was right about as often as it claimed, or somewhat more often: with random fathers, it claimed 58% and was right 68% of the time.
 
 These tests used a female and a male with a 4-year age gap. They also used colonies bred by the same rules, so they show the method works **if the assumptions hold**. They can't show that the assumptions fit a real group. The standard test run checks only the random fathers scenario.
 
 ## Limits
 
 - **Only for small, inbred groups.** Don't use it for cats from a large, mixed population.
-- **Simplified lives.** There are no seasons, no extra kitten deaths, no litters with several fathers and no higher risk for older cats. When room runs out, older females get their litters first.
+- **Simplified lives.** There are no seasons, no extra kitten deaths, no litters with three or more fathers and no higher risk for older cats. When room runs out, older females get their litters first.
 - **Closed history.** It can't represent cats from two separate groups, or starting cats that were already related.
 - **Rough odds.** Treat them as a guide to which relationships fit best, not as exact probabilities.
 
@@ -170,7 +192,7 @@ These tests used a female and a male with a 4-year age gap. They also used colon
 The colony settings are in the main loop of `relationship_sim.c`:
 
 ```c
-int nf = 2 + ri(4), n = 0, yrs = 6 + ri(7), room = 6 + ri(19), boss = -1; double litter = 1 + u() * 3;
+int nf = 2 + ri(4), n = 0, yrs = 6 + ri(7), room = 6 + ri(19), boss = -1; double litter = 1 + u() * 3, two = mixed > 0 ? u() * mixed : 0;
 ```
 
 `ri(n)` gives a random whole number from 0 to n − 1, and `u()` a random number from 0 to 1. The death rule is the line containing `u() < .1`. Run `tests/run_tests.sh quick` after any change, and update the figures in this document.

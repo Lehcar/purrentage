@@ -25,4 +25,10 @@ check("better odds than knowing nothing", score / N > prior / N + .6, f"log scor
 for sure, x in sorted(claims.items()):
     said, was = sum(a for a, _ in x) / len(x), sum(b for _, b in x) / len(x)
     check(f"is right as often as it claims, when {'confident' if sure else 'unsure'}", abs(said - was) < 3 * math.sqrt(.25 / len(x)) , f"claims {said:.0%}, right {was:.0%} of {len(x)}")
+# cats born to one mother in the same year are littermates, so they are half siblings only if the litter had two fathers
+def litter(mixed):
+    out = subprocess.run([SIM, "sample:5000", "F", "M", "5", "0", "0", "0", "0", "0", "0.012", mixed], capture_output=True, text=True, check=True).stdout.split()
+    return out.count("half_sibling_same_mother"), out.count("full_sibling")
+one, two = litter("0"), litter("0.8")
+check("litters have two fathers only when allowed", one[0] == 0 and one[1] > 0 and two[0] > 0, f"half-sibling littermates: {one[0]} with MIXED=0, {two[0]} of {sum(two)} with 0.8")
 sys.exit(bool(bad))
